@@ -35,15 +35,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <script is:inline>
-      // Apply saved theme before paint (and again after each page swap).
+      // Apply saved theme before paint (and again after each page swap). Dark is the default.
       (function () {
         function applyTheme() {
           var root = document.documentElement;
           root.classList.remove('no-js');
           try {
             var t = localStorage.getItem('theme');
-            if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
-          } catch (e) {}
+            root.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+          } catch (e) {
+            root.setAttribute('data-theme', 'dark');
+          }
         }
         applyTheme();
         document.addEventListener('astro:after-swap', applyTheme);

@@ -1,7 +1,7 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import BandImage from '../components/BandImage.astro';
+import Slideshow from '../components/Slideshow.astro';
 import EntryList from '../components/EntryList.astro';
 import Expandable from '../components/Expandable.astro';
 import Media from '../components/Media.astro';
@@ -19,10 +19,15 @@ const talks = await Promise.all(
 
 <BaseLayout title="Experience & Talks" description="Work experience, awards, talks and posters.">
   <header class="page-header container">
-    {me.experienceBandImage && <BandImage src={me.experienceBandImage} position="50% 25%" />}
     <span class="eyebrow" data-reveal>Experience & Talks</span>
-    <h1 data-reveal style="--reveal-delay:80ms">Experience, awards & talks</h1>
+    <h1 data-reveal style="--reveal-delay:80ms">Experience, Awards & Talks</h1>
   </header>
+
+  {me.experienceSlides.length > 0 && (
+    <section class="container slides-wrap" data-reveal>
+      <Slideshow slides={me.experienceSlides} />
+    </section>
+  )}
 
   <section class="container">
     <h2 data-reveal>Work experience</h2>
@@ -58,6 +63,9 @@ const talks = await Promise.all(
 </BaseLayout>
 
 <style>
+  .slides-wrap {
+    margin-bottom: clamp(48px, 7vw, 96px);
+  }
   .talk-list {
     display: flex;
     flex-direction: column;

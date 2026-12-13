@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
 import Film from '../../components/Film.astro';
+import LabAnimation from '../../components/LabAnimation.astro';
 
 const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) => a.data.order - b.data.order;
 const papers = await Promise.all(
@@ -10,12 +11,20 @@ const papers = await Promise.all(
     .sort(byOrder)
     .map(async (item) => ({ item, Content: (await render(item)).Content })),
 );
-// Highlight the site owner's name in author lists.
+// Highlight the site owner's name in author lists; other authors are shown as initials only
+// (e.g. "M. Acerbis" -> "M.A.").
 const ME = 'S. R. Dabbagh';
+const initials = (name: string) =>
+  name
+    .split(/[\s.]+/)
+    .filter(Boolean)
+    .map((w) => `${w[0]}.`)
+    .join('');
 ---
 
 <BaseLayout title="Projects & Papers" description="Research projects and publications.">
   <header class="page-header container">
+    <LabAnimation />
     <BackButton />
     <h1 data-reveal>Projects & Papers</h1>
     <nav class="jump" aria-label="Jump to a paper" data-reveal style="--reveal-delay:80ms">
@@ -43,15 +52,15 @@ const ME = 'S. R. Dabbagh';
           <p class="authors">
             {p.data.authors.map((a, j) => (
               <>
-                {a === ME ? <strong>{a}</strong> : a}
+                {a === ME ? <strong>{a}</strong> : initials(a)}
                 {j < p.data.authors.length - 1 ? ', ' : ''}
               </>
             ))}
           </p>
+          {p.data.film && <Film src={p.data.film} title={p.data.title} poster={p.data.poster} />}
           <div class="prose points">
             <Content />
           </div>
-          {p.data.film && <Film src={p.data.film} title={p.data.title} poster={p.data.poster} />}
         </article>
       ))
     }
@@ -95,9 +104,6 @@ const ME = 'S. R. Dabbagh';
     background: var(--bg-elev);
     padding: clamp(1.25rem, 2.5vw, 1.75rem);
     scroll-margin-top: 88px;
-    /* Video sits at the bottom, so videos in the same row line up. */
-    display: flex;
-    flex-direction: column;
     transition: box-shadow 0.4s var(--ease), border-color 0.4s var(--ease), opacity 0.9s var(--ease), transform 0.9s var(--ease);
   }
   .paper:hover {
@@ -110,6 +116,10 @@ const ME = 'S. R. Dabbagh';
     line-height: 1.25;
     letter-spacing: -0.01em;
     margin: 0 0 0.6rem;
+    color: #1f4fa8; /* dark-ish blue */
+  }
+  :global(:root[data-theme='dark']) .paper-title {
+    color: #6a96f0; /* the same blue, a bit lighter so it reads on the dark background */
   }
   .venue,
   .doi,
@@ -125,10 +135,7 @@ const ME = 'S. R. Dabbagh';
   }
   .points {
     max-width: none;
-    margin-bottom: 1.5rem;
-  }
-  .paper > :global(.film) {
-    margin-top: auto;
+    margin-top: 1.5rem;
   }
   .points :global(ul) {
     margin: 0;

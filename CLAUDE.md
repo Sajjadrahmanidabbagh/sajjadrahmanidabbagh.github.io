@@ -8,7 +8,7 @@ Live URL: https://sajjadrahmanidabbagh.github.io
 - **Hosting:** GitHub Pages, deployed by GitHub Actions (`.github/workflows/deploy.yml`, official `withastro/action`). Deploys on push to `master`. The repo needs one setting: Settings → Pages → Source: "GitHub Actions".
 - **Framework:** Astro 7 (static output). Node 22 (≥ 22.23.4). Keep dependencies minimal; no heavy UI frameworks unless approved.
 - **Structure:** multi-page site (no single scrolling page).
-- **Visual style:** modern, plus some minimal elements: generous whitespace, large images, light/dark mode (follows the system, with a toggle in the header).
+- **Visual style:** modern, plus some minimal elements: generous whitespace, large images, light/dark mode (dark by default, with a toggle in the header; the choice is saved).
 - **Animations:** subtle only.
   - fade/slide-in on scroll: add `data-reveal` to any element
   - page transitions via Astro View Transitions (`<ClientRouter />`)
@@ -53,12 +53,12 @@ Items are sorted by the `order:` field in their frontmatter.
 - **About & CV** `/about/` (top to bottom):
   - name, then `aboutLead` from profile.yml (no profile links here; they are in the footer and on Contact)
   - Summary (left) and the graduation photo `aboutImage` (right)
-  - Education (left; each item opens its own page in a new tab) next to Skills and Certificates (right)
+  - Education (left; not clickable for now, the `/education/<name>/` pages are still built) next to Skills and Certificates (right)
   - two summary boxes, each a single link opening in a new tab: Projects & Papers (one list: projects with "Under Publication", then papers with their journal; set `aboutHide: true` in a project/paper file to leave it out here), and Experience, Awards & Talks (awards newest first)
   - Languages (left) and Interests (right), not clickable
-- **Projects & Papers** `/projects/`: only the papers (from `src/content/papers/`), two boxes per row (one on narrow screens; not clickable/expandable), with jump buttons under the title. Each box: title, journal (or "Under publication"), DOI link, authors, bullet points, and an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`). Project files in `src/content/projects/` are not shown on this page.
-- **Experience & Talks** `/experience/`: work experience, awards, and talk rows (expandable).
-- **Band photos:** About & CV and Experience & Talks show a faint photo (`aboutBandImage`, `experienceBandImage` in profile.yml; `src/components/BandImage.astro`) in the band between the header and the page title. It stays fixed and fades almost out when the page scrolls.
+- **Projects & Papers** `/projects/`: a faint animation in the band above the title (`src/components/LabAnimation.astro`: 3D printer, person at a microscope, person writing on a board; fixed, fades on scroll). Only the papers (from `src/content/papers/`), two boxes per row (one on narrow screens; not clickable/expandable), with jump buttons under the title. Each box: title (blue), journal (or "Under Publication"), DOI link, authors (owner's full name in bold, others as initials, e.g. "M.A."), then an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`), then the bullet points. Project files in `src/content/projects/` are not shown on this page.
+- **Experience & Talks** `/experience/`: title, then a photo slideshow (`experienceSlides` in profile.yml; `src/components/Slideshow.astro`: next photo every 10 s, arrows and dots), then work experience, awards, and talk rows (expandable).
+- `src/components/BandImage.astro` (faint fixed photo above a page title) is kept but currently not used.
 - **Text:** paragraphs and list items are justified (`src/styles/global.css`).
 - **Contact** `/contact/`: small boxes for email and each profile link, opening in a new tab.
 - A "Back to main page" button sits on About & CV, Projects & Papers, and Contact.

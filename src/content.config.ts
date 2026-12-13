@@ -26,8 +26,7 @@ const profile = defineCollection({
       photoAlt: z.string(),
       aboutImage: image().optional(),
       aboutImageAlt: z.string().optional(),
-      aboutBandImage: image().optional(),
-      experienceBandImage: image().optional(),
+      experienceSlides: z.array(z.object({ image: image(), alt: z.string() })).default([]),
     }),
 });
 

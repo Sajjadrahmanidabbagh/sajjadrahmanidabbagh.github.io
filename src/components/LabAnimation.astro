@@ -1,0 +1,523 @@
+---
+// Decorative background for the Projects & Papers page (pure SVG + SMIL, no libraries).
+// Three quiet scenes side by side, joined by one floor line:
+//   left:   a 3D printer prints a small vase layer by layer, then the print fades and starts again
+//   middle: a person at a microscope slowly turns the focus knob; the cells they see (bubble)
+//           drift and come in and out of focus
+//   right:  a person writes on a board on the wall: lines of writing and a small plot appear
+//           where the pen moves, the person steps along, then the board is wiped and starts again
+// Placed in the band between the site header and the page title. It stays in place while the
+// page scrolls and fades almost out. Frozen on a still frame for prefers-reduced-motion.
+
+const W = 1400;
+const H = 240;
+const FLOOR = 225;
+const f = (n: number) => +n.toFixed(2);
+const kts = (ts: number[], L: number) => ts.map((t) => Math.min(1, Math.max(0, t / L)).toFixed(5)).join(';');
+
+// ---------------- left: 3D printer ----------------
+const PL = 28; // loop (s)
+const PT = 2; // seconds per layer: 1 s printing left -> right, 1 s moving back
+const PCX = 240; // print centre x
+const BED = 190; // bed top y
+const LH = 7; // layer height
+const widths = [84, 74, 64, 58, 56, 58, 64, 72, 80, 86, 88, 86]; // vase profile, bottom -> top
+const NL = widths.length;
+const PRINT_END = NL * PT; // 24 s
+const FADE0 = 25.5;
+const FADE1 = 27;
+const RESET = 27.2;
+const layers = widths.map((w, i) => {
+  const t0 = i * PT;
+  const t1 = t0 + 1;
+  const ts = i === 0 ? [0, t1, RESET, PL] : [0, t0, t1, RESET, PL];
+  const vs = i === 0 ? [0, w, w, 0] : [0, 0, w, w, 0];
+  return { x: PCX - w / 2, y: BED - LH * (i + 1), keyTimes: kts(ts, PL), values: vs.join(';') };
+});
+// print head x (nozzle tip), inside the gantry
+const PARK = 318;
+const headT: number[] = [];
+const headX: number[] = [];
+widths.forEach((w, i) => {
+  headT.push(i * PT, i * PT + 1);
+  headX.push(PCX - w / 2, PCX + w / 2);
+});
+headT.push(PRINT_END, RESET, PL);
+headX.push(PARK, PARK, PCX - widths[0] / 2);
+const head = { keyTimes: kts(headT, PL), values: headX.map((x) => `${f(x)} 0`).join(';') };
+// gantry y: steps up one layer after each layer; goes back down after the print has faded
+const gT: number[] = [0];
+const gY: number[] = [0];
+for (let i = 0; i < NL; i++) {
+  gT.push(i * PT + 1.85, (i + 1) * PT);
+  gY.push(-LH * i, -LH * (i + 1));
+}
+gT.push(RESET, PL);
+gY.push(-LH * NL, 0);
+const gantry = { keyTimes: kts(gT, PL), values: gY.map((y) => `0 ${y}`).join(';') };
+const TIP0 = BED - LH; // nozzle tip y while printing layer 0
+const nozzleGlow = { keyTimes: kts([0, PRINT_END - 0.2, PRINT_END + 0.3, PL - 0.4, PL], PL), values: '0.9;0.9;0;0;0.9' };
+const printFade = { keyTimes: kts([0, FADE0, FADE1, PL], PL), values: '1;1;0;0' };
+
+// ---------------- right: person writing on a board ----------------
+const BL = { x: 1000, y: 24, w: 300, h: 138 }; // board
+const SPEED = 55; // px per second while writing
+const LIFT = 0.25; // pen lift between words (s)
+const MOVE = 0.8; // move to the start of the next line (s)
+const rnd = (a: number, b: number) => {
+  let h = 2166136261;
+  for (const v of [a, b]) h = Math.imul(h ^ (v + 0x9e37), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+};
+type Pt = [number, number];
+type Stroke = { pts: Pt[] };
+// one word of "handwriting": a row of small humps of different heights
+const word = (x0: number, x1: number, base: number, seed: number): Pt[] => {
+  const pts: Pt[] = [];
+  const letterW = 6;
+  for (let x = x0; x <= x1 + 0.01; x += 1.5) {
+    const k = Math.floor((x - x0) / letterW);
+    const h = 3 + 4 * rnd(seed, k) + (rnd(seed + 7, k) > 0.85 ? 4 : 0);
+    pts.push([f(x), f(base - h * Math.abs(Math.sin((Math.PI * (x - x0)) / letterW)))]);
+  }
+  return pts;
+};
+// a line of writing: words of different lengths with gaps
+const writingLine = (x0: number, x1: number, base: number, seed: number): Stroke[] => {
+  const out: Stroke[] = [];
+  let x = x0;
+  let n = 0;
+  while (x < x1 - 12) {
+    const len = Math.min(18 + Math.round(30 * rnd(seed, n)), x1 - x);
+    out.push({ pts: word(x, x + len, base, seed * 31 + n) });
+    x += len + 9;
+    n++;
+  }
+  return out;
+};
+// small plot: axes, then a rising curve
+const plotAxes: Stroke = { pts: [[1238, 40], [1238, 98], [1288, 98]] };
+const plotCurve: Stroke = {
+  pts: Array.from({ length: 26 }, (_, i) => {
+    const x = 1241 + i * 1.8;
+    return [f(x), f(94 - 46 / (1 + Math.exp(-(x - 1262) / 4.5)))] as Pt;
+  }),
+};
+const groups: Stroke[][] = [
+  writingLine(1024, 1212, 52, 1),
+  writingLine(1024, 1178, 80, 2),
+  [plotAxes, plotCurve],
+  writingLine(1024, 1270, 112, 3),
+  writingLine(1024, 1150, 140, 4),
+];
+const segLen = (pts: Pt[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+// timeline: hand positions (t, x, y) and when each stroke is drawn
+const hand: { t: number; x: number; y: number }[] = [];
+const strokes: { d: string; t0: number; t1: number }[] = [];
+let t = 0.6;
+const START = groups[0][0].pts[0];
+hand.push({ t: 0, x: START[0], y: START[1] });
+groups.forEach((g, gi) => {
+  g.forEach((s, si) => {
+    const first = s.pts[0];
+    if (gi > 0 || si > 0) t += si === 0 ? MOVE : LIFT;
+    hand.push({ t, x: first[0], y: first[1] });
+    const dur = segLen(s.pts) / SPEED;
+    const t0 = t;
+    // sample the hand along the stroke, ~0.12 s apart
+    const n = Math.max(2, Math.round(dur / 0.12));
+    const cum: number[] = [0];
+    for (let i = 1; i < s.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]));
+    const total = cum[cum.length - 1];
+    for (let j = 1; j <= n; j++) {
+      const target = (total * j) / n;
+      let i = cum.findIndex((c) => c >= target);
+      if (i < 1) i = 1;
+      const a = (target - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+      hand.push({
+        t: t0 + (dur * j) / n,
+        x: s.pts[i - 1][0] + a * (s.pts[i][0] - s.pts[i - 1][0]),
+        y: s.pts[i - 1][1] + a * (s.pts[i][1] - s.pts[i - 1][1]),
+      });
+    }
+    t += dur;
+    strokes.push({ d: 'M' + s.pts.map((p) => p.join(' ')).join(' L'), t0, t1: t });
+  });
+});
+const WRITE_END = t;
+const ERASE0 = WRITE_END + 2.5;
+const ERASE1 = ERASE0 + 1.5;
+const BL_LOOP = Math.ceil(ERASE1 + 1.5);
+hand.push({ t: ERASE0, x: hand[hand.length - 1].x, y: hand[hand.length - 1].y });
+hand.push({ t: BL_LOOP, x: START[0], y: START[1] });
+// the person stands left of the pen; the writing arm is solved from shoulder to pen (2 links)
+const REACH = 44; // body centre is this far left of the pen
+const L1 = 34;
+const L2 = 33;
+const SHOULDER_Y = 90;
+const bx0 = START[0] - REACH;
+const arm = hand.map(({ x, y }) => {
+  const sx = x - REACH + 6;
+  const sy = SHOULDER_Y;
+  const dx = x - sx;
+  const dy = y - sy;
+  const a = Math.min(L1 + L2 - 0.01, Math.hypot(dx, dy));
+  const base = Math.atan2(dy, dx);
+  const alpha = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + a * a - L2 * L2) / (2 * L1 * a))));
+  const ex = sx + L1 * Math.cos(base + alpha); // elbow bends down
+  const ey = sy + L1 * Math.sin(base + alpha);
+  return `M${f(sx)} ${f(sy)} L${f(ex)} ${f(ey)} L${f(x)} ${f(y)}`;
+});
+const handTimes = kts(
+  hand.map((h) => h.t),
+  BL_LOOP,
+);
+const writer = {
+  arm: arm.join(';'),
+  body: hand.map((h) => `${f(h.x - REACH - bx0)} 0`).join(';'),
+  cx: hand.map((h) => f(h.x)).join(';'),
+  cy: hand.map((h) => f(h.y)).join(';'),
+};
+const strokeAnims = strokes.map((s) => ({
+  d: s.d,
+  dash: { keyTimes: kts([0, s.t0, s.t1, ERASE1, BL_LOOP], BL_LOOP), values: '1;1;0;0;1' },
+}));
+const wipe = { keyTimes: kts([0, ERASE0, ERASE1, BL_LOOP], BL_LOOP), values: '0.9;0.9;0;0' };
+const penGlow = { keyTimes: kts([0, 0.5, WRITE_END, WRITE_END + 0.4, BL_LOOP - 0.3, BL_LOOP], BL_LOOP), values: '0;0.9;0.9;0;0;0' };
+
+// ---------------- middle: microscope ----------------
+const ML = 9; // focus cycle (s)
+const cells = [
+  { x: 792, y: 38, r: 6.5 },
+  { x: 812, y: 52, r: 5 },
+  { x: 800, y: 64, r: 4.5 },
+  { x: 822, y: 34, r: 4 },
+  { x: 784, y: 56, r: 4 },
+  { x: 826, y: 64, r: 3.5 },
+];
+---
+
+<div class="lab-anim" aria-hidden="true">
+  <svg class="lab-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="lab-view"><circle cx="806" cy="50" r="30"></circle></clipPath>
+    </defs>
+
+    <!-- floor -->
+    <line x1="70" y1={FLOOR} x2="1340" y2={FLOOR} class="lab-floor"></line>
+
+    <!-- ============ 3D printer (shifted right, clear of the "Back to main page" button) ============ -->
+    <g transform="translate(200 0)">
+    <g class="lab-line">
+      <rect x="120" y="34" width="240" height="184" rx="8"></rect>
+      <line x1="138" y1="40" x2="138" y2="212"></line>
+      <line x1="342" y1="40" x2="342" y2="212"></line>
+      <rect x="112" y="212" width="256" height="12" rx="3"></rect>
+      <rect x="170" y={BED} width="140" height="5" rx="1.5"></rect>
+      <line x1={PCX} y1={BED + 5} x2={PCX} y2="212"></line>
+      <path d="M392 88 C 378 60, 350 30, 300 34" class="lab-thin"></path>
+    </g>
+    <!-- display on the base, with a blinking light -->
+    <rect x="128" y="214.5" width="24" height="7" rx="1" class="lab-line lab-thin"></rect>
+    <circle cx="160" cy="218" r="1.6" class="lab-glow">
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.4s" repeatCount="indefinite" />
+    </circle>
+    <!-- filament spool -->
+    <g class="lab-line">
+      <circle cx="392" cy="70" r="20"></circle>
+      <circle cx="392" cy="70" r="5"></circle>
+      <g>
+        <line x1="392" y1="56" x2="392" y2="62"></line>
+        <line x1="380" y1="77" x2="385" y2="74"></line>
+        <line x1="404" y1="77" x2="399" y2="74"></line>
+        <animateTransform attributeName="transform" type="rotate" values="0 392 70;360 392 70" dur="20s" repeatCount="indefinite" />
+      </g>
+    </g>
+    <!-- the print, layer by layer -->
+    <g>
+      <animate attributeName="opacity" {...printFade} dur={`${PL}s`} repeatCount="indefinite" />
+      {
+        layers.map((l) => (
+          <rect x={f(l.x)} y={l.y} width="0" height={LH - 1} rx="2" class="lab-layer">
+            <animate attributeName="width" values={l.values} keyTimes={l.keyTimes} dur={`${PL}s`} repeatCount="indefinite" />
+          </rect>
+        ))
+      }
+    </g>
+    <!-- gantry (rail) with the print head -->
+    <g>
+      <animateTransform attributeName="transform" type="translate" values={gantry.values} keyTimes={gantry.keyTimes} dur={`${PL}s`} repeatCount="indefinite" />
+      <g class="lab-line">
+        <line x1="138" y1={TIP0 - 30} x2="342" y2={TIP0 - 30}></line>
+        <rect x="132" y={TIP0 - 35} width="12" height="10" rx="2"></rect>
+        <rect x="336" y={TIP0 - 35} width="12" height="10" rx="2"></rect>
+      </g>
+      <g transform={`translate(0 ${TIP0})`}>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values={head.values} keyTimes={head.keyTimes} dur={`${PL}s`} repeatCount="indefinite" />
+          <rect x="-13" y="-36" width="26" height="22" rx="3" class="lab-head"></rect>
+          <circle cx="0" cy="-25" r="5" class="lab-line lab-thin"></circle>
+          <path d="M-5 -14 L5 -14 L0 -1 Z" class="lab-fill"></path>
+          <circle cx="0" cy="0" r="3" class="lab-glow" opacity="0.9">
+            <animate attributeName="opacity" {...nozzleGlow} dur={`${PL}s`} repeatCount="indefinite" />
+          </circle>
+        </g>
+      </g>
+    </g>
+
+    </g>
+
+    <!-- ============ person at a microscope ============ -->
+    <g transform="translate(40 0)">
+    <!-- table -->
+    <g class="lab-line">
+      <rect x="670" y="146" width="200" height="6" rx="2"></rect>
+      <line x1="684" y1="152" x2="684" y2={FLOOR - 1}></line>
+      <line x1="856" y1="152" x2="856" y2={FLOOR - 1}></line>
+    </g>
+    <!-- microscope -->
+    <g class="lab-line">
+      <rect x="712" y="134" width="56" height="12" rx="4"></rect>
+      <path d="M758 134 L758 100 Q758 74 738 68" class="lab-thick"></path>
+      <line x1="710" y1="106" x2="756" y2="106" class="lab-mid"></line>
+      <line x1="736" y1="72" x2="736" y2="97" class="lab-mid"></line>
+      <line x1="738" y1="68" x2="712" y2="54" class="lab-thick"></line>
+      <line x1="712" y1="54" x2="703" y2="48" class="lab-mid"></line>
+      <rect x="722" y="102.5" width="28" height="2" rx="1" class="lab-thin"></rect>
+    </g>
+    <line x1="736" y1="122" x2="736" y2="108" class="lab-beam">
+      <animate attributeName="opacity" values="0.25;0.7;0.25" dur={`${ML}s`} repeatCount="indefinite" />
+    </line>
+    <circle cx="736" cy="124" r="3" class="lab-glow">
+      <animate attributeName="opacity" values="0.35;0.9;0.35" dur={`${ML}s`} repeatCount="indefinite" />
+    </circle>
+    <!-- focus knob -->
+    <g class="lab-line">
+      <circle cx="758" cy="116" r="6"></circle>
+      <line x1="758" y1="116" x2="758" y2="111">
+        <animateTransform attributeName="transform" type="rotate" values="-40 758 116;40 758 116;-40 758 116" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
+      </line>
+    </g>
+    <!-- the person (silhouette) -->
+    <g class="lab-fig">
+      <line x1="622" y1="172" x2="662" y2="172" class="w4"></line>
+      <line x1="628" y1="174" x2="620" y2={FLOOR - 1} class="w3"></line>
+      <line x1="656" y1="174" x2="664" y2={FLOOR - 1} class="w3"></line>
+      <line x1="644" y1="164" x2="692" y2="170" class="w9"></line>
+      <line x1="692" y1="170" x2="694" y2="221" class="w7"></line>
+      <line x1="694" y1="222" x2="708" y2="222" class="w5"></line>
+      <line x1="644" y1="164" x2="677" y2="88" class="w15"></line>
+      <path d="M672 94 L684 136 L710 144" class="w6"></path>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="7s" repeatCount="indefinite" />
+        <line x1="677" y1="86" x2="687" y2="66" class="w6"></line>
+        <circle cx="691" cy="55" r="11"></circle>
+      </g>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0.6 1;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
+        <path d="M678 92 L712 128 L751 118" class="w6"></path>
+      </g>
+    </g>
+    <!-- what they see -->
+    <g class="lab-fill">
+      <circle cx="752" cy="57" r="1.6" opacity="0.5"></circle>
+      <circle cx="763" cy="54" r="2.2" opacity="0.6"></circle>
+    </g>
+    <circle cx="806" cy="50" r="30" class="lab-line lab-view"></circle>
+    <g clip-path="url(#lab-view)">
+      <g>
+        <animate attributeName="opacity" values="0.3;0.95;0.3" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
+        <animateTransform attributeName="transform" type="translate" values="0 0;7 -5;-4 4;0 0" dur="23s" repeatCount="indefinite" />
+        {
+          cells.map((c) => (
+            <>
+              <circle cx={c.x} cy={c.y} r={c.r} class="lab-cell"></circle>
+              <circle cx={c.x + c.r * 0.2} cy={c.y - c.r * 0.15} r={c.r * 0.35} class="lab-fill"></circle>
+            </>
+          ))
+        }
+      </g>
+    </g>
+
+    </g>
+
+    <!-- ============ person writing on a board ============ -->
+    <g class="lab-line">
+      <rect x={BL.x} y={BL.y} width={BL.w} height={BL.h} rx="4"></rect>
+      <line x1={BL.x + 10} y1={BL.y + BL.h + 4} x2={BL.x + BL.w - 10} y2={BL.y + BL.h + 4} class="lab-mid"></line>
+      <rect x="1262" y={BL.y + BL.h + 0.5} width="14" height="3" rx="1.5" class="lab-thin"></rect>
+    </g>
+    <g class="lab-writing">
+      <animate attributeName="opacity" {...wipe} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+      {
+        strokeAnims.map((s) => (
+          <path d={s.d} pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1">
+            <animate attributeName="stroke-dashoffset" {...s.dash} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+          </path>
+        ))
+      }
+    </g>
+    <g class="lab-fig">
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={writer.body} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+        <line x1={bx0 - 3} y1="150" x2={bx0 - 7} y2={FLOOR - 3} class="w8"></line>
+        <line x1={bx0 + 3} y1="150" x2={bx0 + 6} y2={FLOOR - 3} class="w8"></line>
+        <line x1={bx0} y1="88" x2={bx0 - 1} y2="150" class="w16"></line>
+        <path d={`M${bx0 - 5} 92 L${bx0 - 9} 124 L${bx0 - 5} 150`} class="w6"></path>
+        <line x1={bx0} y1="82" x2={bx0 + 1} y2="66" class="w6"></line>
+        <circle cx={bx0 + 2} cy="56" r="11"></circle>
+      </g>
+      <path d={arm[0]} class="w6">
+        <animate attributeName="d" values={writer.arm} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+      </path>
+    </g>
+    <circle cx={START[0]} cy={START[1]} r="2.6" class="lab-glow" opacity="0">
+      <animate attributeName="cx" values={writer.cx} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+      <animate attributeName="cy" values={writer.cy} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+      <animate attributeName="opacity" {...penGlow} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+    </circle>
+  </svg>
+</div>
+
+<script>
+  // Fill the band between the site header and the page title. The animation stays in place
+  // while the page scrolls (content moves over it) and fades almost out. Frozen for reduced motion.
+  function initLabAnimation() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll<HTMLElement>('.lab-anim:not([data-bound])').forEach((el) => {
+      el.dataset.bound = '1';
+      const svg = el.querySelector<SVGSVGElement>('.lab-svg')!;
+      if (reduce) {
+        svg.setCurrentTime(14);
+        svg.pauseAnimations();
+      }
+      const header = el.parentElement!;
+      const title = header.querySelector<HTMLElement>('h1');
+      if (!title) return;
+      const fit = () => {
+        const top = header.getBoundingClientRect().top + scrollY;
+        const h = title.getBoundingClientRect().top + scrollY - top;
+        el.style.top = `${Math.round(top)}px`;
+        el.style.height = `${Math.max(0, Math.round(h))}px`;
+        el.hidden = h < 60; // too little room (e.g. phones): leave it out
+      };
+      const onScroll = () => {
+        const k = Math.max(0, 1 - scrollY / 220);
+        el.style.opacity = String(0.06 + 0.64 * k);
+      };
+      fit();
+      onScroll();
+      new ResizeObserver(fit).observe(header);
+      addEventListener('scroll', onScroll, { passive: true });
+      document.addEventListener('astro:before-swap', () => removeEventListener('scroll', onScroll), { once: true });
+    });
+  }
+  document.addEventListener('astro:page-load', initLabAnimation);
+</script>
+
+<style>
+  .lab-anim {
+    position: fixed; /* stays put while the page scrolls */
+    top: 68px;
+    left: 50%;
+    width: min(96vw, 1500px);
+    height: 0;
+    transform: translateX(-50%);
+    z-index: -1; /* behind all page content */
+    pointer-events: none;
+    opacity: 0.7;
+    transition: opacity 0.2s linear;
+  }
+  .lab-anim[hidden] {
+    display: none;
+  }
+  .lab-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lab-floor {
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0.25;
+  }
+  .lab-line,
+  .lab-line * {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .lab-line {
+    opacity: 0.6;
+  }
+  .lab-line .lab-thin,
+  .lab-thin {
+    stroke-width: 1;
+  }
+  .lab-line .lab-mid {
+    stroke-width: 3;
+  }
+  .lab-line .lab-thick {
+    stroke-width: 6;
+  }
+  .lab-fill {
+    fill: var(--accent);
+    opacity: 0.6;
+  }
+  .lab-layer {
+    fill: var(--accent);
+    opacity: 0.45;
+  }
+  .lab-head {
+    fill: var(--bg);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    opacity: 0.8;
+  }
+  .lab-glow {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 3px var(--accent));
+  }
+  .lab-beam {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .lab-view {
+    stroke-dasharray: 3 3;
+  }
+  .lab-cell {
+    fill: color-mix(in srgb, var(--accent) 18%, transparent);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .lab-fig {
+    fill: var(--accent);
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.5;
+  }
+  .lab-fig path {
+    fill: none;
+  }
+  .lab-fig .w3 { stroke-width: 3; }
+  .lab-fig .w4 { stroke-width: 4; }
+  .lab-fig .w5 { stroke-width: 5; }
+  .lab-fig .w6 { stroke-width: 6; }
+  .lab-fig .w7 { stroke-width: 7; }
+  .lab-fig .w8 { stroke-width: 8; }
+  .lab-fig .w9 { stroke-width: 9; }
+  .lab-fig .w15 { stroke-width: 15; }
+  .lab-fig .w16 { stroke-width: 16; }
+  .lab-writing path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

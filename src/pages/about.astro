@@ -3,7 +3,6 @@ import { Image } from 'astro:assets';
 import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BackButton from '../components/BackButton.astro';
-import BandImage from '../components/BandImage.astro';
 
 const me = (await getEntry('profile', 'me'))!.data;
 const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) => a.data.order - b.data.order;
@@ -29,7 +28,6 @@ const newTab = { target: '_blank', rel: 'noopener noreferrer' };
 
 <BaseLayout title="About & CV" description={me.intro}>
   <header class="page-header container">
-    {me.aboutBandImage && <BandImage src={me.aboutBandImage} position="50% 30%" />}
     <BackButton />
     <span class="eyebrow" data-reveal>About & CV</span>
     <h1 data-reveal style="--reveal-delay:80ms">{me.name}</h1>
@@ -67,14 +65,13 @@ const newTab = { target: '_blank', rel: 'noopener noreferrer' };
         {
           education.map((e, i) => (
             <li data-reveal style={`--reveal-delay:${Math.min(i, 4) * 70}ms`}>
-              <a href={`/education/${e.id}/`} {...newTab}>
+              <div class="edu-item">
                 <span class="edu-title">{[e.data.title, e.data.org].filter(Boolean).join(' · ')}</span>
                 {e.data.details && <span class="muted small">{e.data.details}</span>}
                 {(e.data.period || e.data.location) && (
                   <span class="muted small">{[e.data.period, e.data.location].filter(Boolean).join(' · ')}</span>
                 )}
-                <span class="arrow" aria-hidden="true">↗</span>
-              </a>
+              </div>
             </li>
           ))
         }
@@ -181,33 +178,19 @@ const newTab = { target: '_blank', rel: 'noopener noreferrer' };
     margin: 0;
     padding: 0;
   }
-  .edu a {
-    position: relative;
+  .edu-item {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
-    padding: 1rem 2.5rem 1rem 0;
+    padding: 1rem 0;
     border-top: 1px solid var(--line);
-    text-decoration: none;
-    color: inherit;
-    transition: background 0.3s var(--ease), padding 0.3s var(--ease);
   }
-  .edu li:last-child a {
+  .edu li:last-child .edu-item {
     border-bottom: 1px solid var(--line);
-  }
-  .edu a:hover {
-    background: var(--accent-soft);
-    padding-left: 1rem;
   }
   .edu-title {
     font-weight: 600;
     font-size: 1rem;
-  }
-  .edu .arrow {
-    position: absolute;
-    right: 1rem;
-    top: 1rem;
-    color: var(--accent);
   }
 
   .cols {
