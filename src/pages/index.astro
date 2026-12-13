@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import NeuralNetAnimation from '../components/NeuralNetAnimation.astro';
 
 const me = (await getEntry('profile', 'me'))!.data;
 
@@ -14,6 +15,7 @@ const boxes = [
 
 <BaseLayout>
   <div class="home container">
+    <NeuralNetAnimation />
     <section class="intro">
       <div class="photo" data-reveal>
         <Image
@@ -50,12 +52,19 @@ const boxes = [
 <style>
   /* Home fits in one screen on desktop: intro on top, three boxes below. */
   .home {
+    position: relative;
     min-height: calc(100svh - 68px);
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: clamp(24px, 4vh, 48px);
     padding-block: clamp(20px, 4vh, 48px);
+  }
+  /* Content sits above the background animation. */
+  .intro,
+  .boxes {
+    position: relative;
+    z-index: 1;
   }
   .intro {
     display: grid;

@@ -1,0 +1,262 @@
+---
+// Decorative background for the Home page (pure SVG + SMIL, no libraries).
+// A faint neural network: layers of nodes with dense connections, an attention block whose
+// weights light up row by row, and skip connections arching over layers. Data pulses travel
+// left to right and light up each layer as they arrive; the whole network drifts slowly.
+// Copies of one unit are drawn side by side so the drift loops seamlessly.
+// Paused on a still frame for prefers-reduced-motion.
+
+const U = 800; // width of one repeating unit
+const H = 160; // height of the drawing
+const T = 9; // seconds for one data wave to cross a unit
+const WAVE = 0.8; // fraction of T the wave spends crossing
+const GAP = 18; // vertical spacing between nodes
+const DRIFT = '140s'; // time to drift one unit to the left (slow)
+
+const tAt = (x: number) => ((x / U) * WAVE * T); // seconds after cycle start when the wave reaches x
+const ys = (n: number) => Array.from({ length: n }, (_, i) => H / 2 + (i - (n - 1) / 2) * GAP);
+
+// Layers of nodes (x position, number of nodes). The attention block sits between layer 1 and 2.
+const layers = [
+  { x: 40, n: 4 },
+  { x: 140, n: 5 },
+  { x: 400, n: 5 },
+  { x: 500, n: 5 },
+  { x: 600, n: 4 },
+  { x: 700, n: 3 },
+];
+const ATT = { x: 232, size: 5, cell: 13 }; // attention matrix (5x5), left edge at x
+const attW = ATT.size * ATT.cell;
+const attY = H / 2 - attW / 2;
+
+type Line = { x1: number; y1: number; x2: number; y2: number };
+const edges: Line[] = [];
+const link = (ax: number, ay: number[], bx: number, by: number[]) => {
+  for (const y1 of ay) for (const y2 of by) edges.push({ x1: ax, y1, x2: bx, y2 });
+};
+// dense connections between consecutive layers (not across the attention block)
+for (let i = 0; i < layers.length - 1; i++) {
+  if (i === 1) continue;
+  link(layers[i].x, ys(layers[i].n), layers[i + 1].x, ys(layers[i + 1].n));
+}
+// last layer feeds the first layer of the next unit, so the copies read as one long network
+link(layers[layers.length - 1].x, ys(layers[layers.length - 1].n), U + layers[0].x, ys(layers[0].n));
+// layer 1 -> attention matrix rows, attention matrix -> layer 2
+const rowY = Array.from({ length: ATT.size }, (_, r) => attY + r * ATT.cell + ATT.cell / 2);
+ys(layers[1].n).forEach((y, i) => edges.push({ x1: layers[1].x, y1: y, x2: ATT.x, y2: rowY[i % ATT.size] }));
+rowY.forEach((y, i) => edges.push({ x1: ATT.x + attW, y1: y, x2: layers[2].x, y2: ys(layers[2].n)[i] }));
+
+// Pulses: a few dots per layer gap travel with the wave.
+type Pulse = { d: string; begin: number; frac: number };
+const pulses: Pulse[] = [];
+const addPulse = (x1: number, y1: number, x2: number, y2: number) =>
+  pulses.push({ d: `M${x1} ${y1} L${x2} ${y2}`, begin: tAt(x1), frac: ((x2 - x1) / U) * WAVE });
+for (let i = 0; i < layers.length - 1; i++) {
+  if (i === 1) continue;
+  const a = ys(layers[i].n);
+  const b = ys(layers[i + 1].n);
+  addPulse(layers[i].x, a[0], layers[i + 1].x, b[1 % b.length]);
+  addPulse(layers[i].x, a[a.length - 1], layers[i + 1].x, b[Math.max(0, b.length - 2)]);
+}
+addPulse(layers[1].x, ys(5)[1], ATT.x, rowY[1]);
+addPulse(layers[1].x, ys(5)[3], ATT.x, rowY[3]);
+addPulse(ATT.x + attW, rowY[2], layers[2].x, ys(5)[2]);
+
+// Skip connections: arcs over (and under) the layers they skip.
+const skips = [
+  { from: layers[1], to: layers[3], up: true },
+  { from: layers[2], to: layers[4], up: false },
+  { from: layers[3], to: layers[5], up: true },
+].map(({ from, to, up }, i) => {
+  const y1 = up ? ys(from.n)[0] : ys(from.n)[from.n - 1];
+  const y2 = up ? ys(to.n)[0] : ys(to.n)[to.n - 1];
+  const cy = up ? 12 : H - 12;
+  const mx = (from.x + to.x) / 2;
+  return {
+    id: `nn-skip-${i}`,
+    d: `M${from.x} ${y1} Q${mx} ${cy} ${to.x} ${y2}`,
+    begin: tAt(from.x),
+    frac: ((to.x - from.x) / U) * WAVE,
+  };
+});
+
+// Node glow timing: each node lights up when the wave reaches its layer.
+const nodes = layers.flatMap((l) => ys(l.n).map((y) => ({ x: l.x, y, t: tAt(l.x) })));
+
+// Attention weights: row r lights its "attended" cells when the wave reaches the block.
+const attCells = Array.from({ length: ATT.size * ATT.size }, (_, k) => {
+  const r = Math.floor(k / ATT.size);
+  const c = k % ATT.size;
+  const strong = c === (r * 2 + 1) % ATT.size || c === r; // a couple of strong weights per row
+  return {
+    x: ATT.x + c * ATT.cell + 1,
+    y: attY + r * ATT.cell + 1,
+    peak: strong ? 0.95 : 0.35,
+    t: tAt(ATT.x) + r * 0.22,
+  };
+});
+
+// keyTimes helper for a glow centred on time t (seconds) within the T-second cycle.
+const glow = (t: number, width = 0.07) => {
+  const c = (t % T) / T;
+  const a = Math.max(0.0001, c - 0.01);
+  const b = Math.min(0.9999, c + width);
+  return { keyTimes: `0;${a.toFixed(4)};${Math.min(b, c + 0.012).toFixed(4)};${b.toFixed(4)};1` };
+};
+const VW = 2 * U; // visible drawing width (two units side by side)
+const units = [0, U, 2 * U]; // one extra unit so the drift loops seamlessly
+---
+
+<div class="nn-anim" aria-hidden="true">
+  <svg class="nn-svg" viewBox={`0 0 ${VW} ${H}`} preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="nn-fade-x" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+        <stop offset="0.12" stop-color="#fff" stop-opacity="1"></stop>
+        <stop offset="0.88" stop-color="#fff" stop-opacity="1"></stop>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+      </linearGradient>
+      <mask id="nn-mask"><rect x="-10" y="-10" width={VW + 20} height={H + 20} fill="url(#nn-fade-x)"></rect></mask>
+      {skips.map((s) => <path id={s.id} d={s.d} />)}
+    </defs>
+
+    <g mask="url(#nn-mask)">
+      <g>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to={`${-U} 0`} dur={DRIFT} repeatCount="indefinite"></animateTransform>
+        {
+          units.map((ox) => (
+            <g transform={`translate(${ox} 0)`}>
+              {/* dense connections */}
+              <g class="nn-edges">
+                {edges.map((e) => (
+                  <line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
+                ))}
+              </g>
+
+              {/* skip connections with a pulse travelling along each arc */}
+              {skips.map((s) => (
+                <>
+                  <use href={`#${s.id}`} class="nn-skip" />
+                  <circle r="2.6" class="nn-pulse" opacity="0">
+                    <animateMotion dur={`${T}s`} begin={`${s.begin}s`} repeatCount="indefinite" keyPoints="0;1;1" keyTimes={`0;${s.frac.toFixed(4)};1`} calcMode="linear">
+                      <mpath href={`#${s.id}`} />
+                    </animateMotion>
+                    <animate attributeName="opacity" values="0;0.9;0.9;0;0" keyTimes={`0;0.02;${(s.frac - 0.02).toFixed(4)};${s.frac.toFixed(4)};1`} dur={`${T}s`} begin={`${s.begin}s`} repeatCount="indefinite" />
+                  </circle>
+                </>
+              ))}
+
+              {/* attention block: frame + weights lighting up row by row */}
+              <rect x={ATT.x - 3} y={attY - 3} width={attW + 6} height={attW + 6} rx="5" class="nn-att-frame" />
+              {attCells.map((c) => (
+                <rect x={c.x} y={c.y} width={ATT.cell - 2} height={ATT.cell - 2} rx="2" class="nn-att-cell" opacity="0.12">
+                  <animate attributeName="opacity" values={`0.12;0.12;${c.peak};0.12;0.12`} {...glow(c.t, 0.16)} dur={`${T}s`} repeatCount="indefinite" />
+                </rect>
+              ))}
+
+              {/* data pulses along a few connections */}
+              {pulses.map((p) => (
+                <circle r="2.2" class="nn-pulse" opacity="0">
+                  <animateMotion path={p.d} dur={`${T}s`} begin={`${p.begin}s`} repeatCount="indefinite" keyPoints="0;1;1" keyTimes={`0;${p.frac.toFixed(4)};1`} calcMode="linear" />
+                  <animate attributeName="opacity" values="0;0.9;0.9;0;0" keyTimes={`0;0.01;${(p.frac - 0.01).toFixed(4)};${p.frac.toFixed(4)};1`} dur={`${T}s`} begin={`${p.begin}s`} repeatCount="indefinite" />
+                </circle>
+              ))}
+
+              {/* nodes, each with a glow when the wave arrives */}
+              {nodes.map((n) => (
+                <>
+                  <circle cx={n.x} cy={n.y} r="7" class="nn-glow" opacity="0">
+                    <animate attributeName="opacity" values="0;0;0.55;0;0" {...glow(n.t, 0.09)} dur={`${T}s`} repeatCount="indefinite" />
+                  </circle>
+                  <circle cx={n.x} cy={n.y} r="3.2" class="nn-node" />
+                </>
+              ))}
+            </g>
+          ))
+        }
+      </g>
+    </g>
+  </svg>
+</div>
+
+<script>
+  // Fill the empty band between the header and the intro; freeze for reduced motion.
+  function initNeuralNet() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll<HTMLElement>('.nn-anim:not([data-bound])').forEach((el) => {
+      el.dataset.bound = '1';
+      const svg = el.querySelector<SVGSVGElement>('.nn-svg')!;
+      if (reduce) {
+        svg.setCurrentTime(3);
+        svg.pauseAnimations();
+      }
+      const home = el.parentElement!;
+      const intro = home.querySelector<HTMLElement>('.intro');
+      if (!intro) return;
+      const fit = () => {
+        const h = intro.getBoundingClientRect().top - home.getBoundingClientRect().top;
+        el.style.height = `${Math.max(0, Math.round(h))}px`;
+        el.hidden = h < 60; // too little room (e.g. phones): leave it out
+      };
+      fit();
+      new ResizeObserver(fit).observe(home);
+    });
+  }
+  document.addEventListener('astro:page-load', initNeuralNet);
+</script>
+
+<style>
+  .nn-anim {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(96vw, 1500px);
+    height: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.75;
+  }
+  .nn-anim[hidden] {
+    display: none;
+  }
+  .nn-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .nn-edges line {
+    stroke: var(--accent);
+    stroke-width: 0.6;
+    opacity: 0.22;
+  }
+  .nn-skip {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 3 5;
+    opacity: 0.35;
+  }
+  .nn-node {
+    fill: var(--bg-elev);
+    stroke: var(--accent);
+    stroke-width: 1.1;
+    opacity: 0.8;
+  }
+  .nn-glow {
+    fill: var(--accent);
+  }
+  .nn-pulse {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 3px var(--accent));
+  }
+  .nn-att-frame {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 0.9;
+    opacity: 0.35;
+  }
+  .nn-att-cell {
+    fill: var(--accent);
+  }
+</style>
