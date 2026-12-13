@@ -46,3 +46,6 @@
   photoAlt: Portrait of Sajjad Rahmani Dabbagh
   aboutImage: ../assets/images/graduation.jpg
   aboutImageAlt: Sajjad Rahmani Dabbagh in graduation gown and cap in front of a clock tower
+  # Faint photos in the band at the top of the About and Experience pages.
+  aboutBandImage: ../assets/images/talk.jpg
+  experienceBandImage: ../assets/images/poster.jpg

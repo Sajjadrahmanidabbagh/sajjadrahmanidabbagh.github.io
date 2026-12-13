@@ -1,11 +1,13 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BandImage from '../components/BandImage.astro';
 import EntryList from '../components/EntryList.astro';
 import Expandable from '../components/Expandable.astro';
 import Media from '../components/Media.astro';
 import { hasBody } from '../lib/content';
 
+const me = (await getEntry('profile', 'me'))!.data;
 const experience = (await getCollection('experience')).map((e) => e.data);
 const awards = (await getCollection('awards')).map((e) => e.data);
 const talks = await Promise.all(
@@ -17,6 +19,7 @@ const talks = await Promise.all(
 
 <BaseLayout title="Experience & Talks" description="Work experience, awards, talks and posters.">
   <header class="page-header container">
+    {me.experienceBandImage && <BandImage src={me.experienceBandImage} position="50% 25%" />}
     <span class="eyebrow" data-reveal>Experience & Talks</span>
     <h1 data-reveal style="--reveal-delay:80ms">Experience, awards & talks</h1>
   </header>

@@ -123,6 +123,14 @@ p {
   margin: 0 0 1em;
 }
 
+/* Body text is justified so lines end evenly; hyphenation avoids wide gaps. */
+p,
+li {
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
 .container {
   width: 100%;
   max-width: var(--maxw);

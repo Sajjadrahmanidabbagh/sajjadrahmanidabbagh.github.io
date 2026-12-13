@@ -4,6 +4,7 @@ period: "2022"
 summary: Predicting optimal 3D (bio)printing parameters from design images with XGBoost, deployed in a standalone GUI.
 tags: [XGBoost, 3D Bioprinting, GUI]
 order: 3
+aboutHide: true # listed as a paper on the About page
 # TODO: add a cover image
 ---
 

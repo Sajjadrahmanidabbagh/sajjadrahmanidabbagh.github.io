@@ -2,7 +2,8 @@
 title: "Graph-Transformer Multi-Task Learning for Lymph-Node Metastasis Detection and Staging"
 short: Graph Transformer
 authors: [M. Acerbis, S. R. Dabbagh]
-venue: Under publication
+venue: Under Publication
+aboutHide: true # listed as a project on the About page
 film: /videos/Graph_WSI.html
 poster: ../../assets/images/film-graph-wsi.jpg
 order: 1

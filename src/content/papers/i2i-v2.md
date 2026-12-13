@@ -2,7 +2,7 @@
 title: "Ion-to-Image (i2i) v2: An Improved Mass Spectrometry Image Analysis Tool"
 short: i2i
 authors: [S. R. Dabbagh, R. Martinis, V. V. Sharma, G. Toth, O. Goksel, I. Lanekoff]
-venue: Under publication
+venue: Under Publication
 film: /videos/i2i.html
 poster: ../../assets/images/film-i2i.jpg
 order: 2

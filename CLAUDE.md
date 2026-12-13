@@ -54,10 +54,12 @@ Items are sorted by the `order:` field in their frontmatter.
   - name, then `aboutLead` from profile.yml (no profile links here; they are in the footer and on Contact)
   - Summary (left) and the graduation photo `aboutImage` (right)
   - Education (left; each item opens its own page in a new tab) next to Skills and Certificates (right)
-  - two summary boxes, each a single link opening in a new tab: Projects & Papers, and Experience, Awards & Talks
+  - two summary boxes, each a single link opening in a new tab: Projects & Papers (one list: projects with "Under Publication", then papers with their journal; set `aboutHide: true` in a project/paper file to leave it out here), and Experience, Awards & Talks (awards newest first)
   - Languages (left) and Interests (right), not clickable
 - **Projects & Papers** `/projects/`: only the papers (from `src/content/papers/`), two boxes per row (one on narrow screens; not clickable/expandable), with jump buttons under the title. Each box: title, journal (or "Under publication"), DOI link, authors, bullet points, and an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`). Project files in `src/content/projects/` are not shown on this page.
 - **Experience & Talks** `/experience/`: work experience, awards, and talk rows (expandable).
+- **Band photos:** About & CV and Experience & Talks show a faint photo (`aboutBandImage`, `experienceBandImage` in profile.yml; `src/components/BandImage.astro`) in the band between the header and the page title. It stays fixed and fades almost out when the page scrolls.
+- **Text:** paragraphs and list items are justified (`src/styles/global.css`).
 - **Contact** `/contact/`: small boxes for email and each profile link, opening in a new tab.
 - A "Back to main page" button sits on About & CV, Projects & Papers, and Contact.
 - `src/components/ScrollCrossfade.astro` is kept for later use but is currently not used.

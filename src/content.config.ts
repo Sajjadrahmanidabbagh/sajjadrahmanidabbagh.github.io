@@ -26,6 +26,8 @@ const profile = defineCollection({
       photoAlt: z.string(),
       aboutImage: image().optional(),
       aboutImageAlt: z.string().optional(),
+      aboutBandImage: image().optional(),
+      experienceBandImage: image().optional(),
     }),
 });
 
@@ -75,6 +77,7 @@ const projects = defineCollection({
       tags: z.array(z.string()).default([]),
       cover: image().optional(),
       coverAlt: z.string().optional(),
+      aboutHide: z.boolean().default(false), // leave out of the About page summary box
       ...media,
     }),
 });
@@ -91,6 +94,7 @@ const papers = defineCollection({
     publisher: z.string().optional(),
     year: z.number().optional(),
     url: z.string().optional(),
+    aboutHide: z.boolean().default(false), // leave out of the About page summary box
     ...media,
   }),
 });
