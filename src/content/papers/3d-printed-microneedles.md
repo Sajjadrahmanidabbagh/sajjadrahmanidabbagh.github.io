@@ -1,6 +1,6 @@
 ---
-title: 3D-printed microneedles in biomedical applications
-short: 3D-printed microneedles
+title: "3D-Printed Microneedles in Biomedical Applications"
+short: Microneedles
 authors: [S. R. Dabbagh, M. R. Sarabi, R. Rahbarghazi, E. Sokullu, A. K. Yetisen, S. Tasoglu]
 venue: iScience
 publisher: Cell Press

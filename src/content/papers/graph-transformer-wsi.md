@@ -1,11 +1,11 @@
 ---
-title: Graph-Transformer Multi-Task Learning for Lymph-Node Metastasis Detection and Staging
-short: Graph-WSI metastasis
+title: "Graph-Transformer Multi-Task Learning for Lymph-Node Metastasis Detection and Staging"
+short: Graph Transformer
 authors: [M. Acerbis, S. R. Dabbagh]
 venue: Under publication
 film: /videos/Graph_WSI.html
 poster: ../../assets/images/film-graph-wsi.jpg
-order: 2
+order: 1
 ---
 
 - Whether breast cancer has spread to the lymph nodes guides treatment, but checking slides by hand is slow and small metastases are easy to miss.

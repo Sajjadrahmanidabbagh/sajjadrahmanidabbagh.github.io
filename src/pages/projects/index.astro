@@ -82,18 +82,22 @@ const ME = 'S. R. Dabbagh';
     transform: translateY(-2px);
   }
 
+  /* Two boxes per row; one per row on narrow screens. */
   .paper-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
     padding-bottom: var(--space-section);
   }
   .paper {
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--bg-elev);
-    padding: clamp(1.25rem, 3vw, 2.25rem);
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
     scroll-margin-top: 88px;
+    /* Video sits at the bottom, so videos in the same row line up. */
+    display: flex;
+    flex-direction: column;
     transition: box-shadow 0.4s var(--ease), border-color 0.4s var(--ease), opacity 0.9s var(--ease), transform 0.9s var(--ease);
   }
   .paper:hover {
@@ -101,7 +105,7 @@ const ME = 'S. R. Dabbagh';
     border-color: transparent;
   }
   .paper-title {
-    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    font-size: clamp(1.15rem, 1.7vw, 1.35rem);
     font-weight: 650;
     line-height: 1.25;
     letter-spacing: -0.01em;
@@ -123,6 +127,9 @@ const ME = 'S. R. Dabbagh';
     max-width: none;
     margin-bottom: 1.5rem;
   }
+  .paper > :global(.film) {
+    margin-top: auto;
+  }
   .points :global(ul) {
     margin: 0;
     padding-left: 1.2rem;
@@ -130,5 +137,11 @@ const ME = 'S. R. Dabbagh';
   .points :global(li) {
     margin-bottom: 0.5rem;
     line-height: 1.55;
+  }
+
+  @media (max-width: 860px) {
+    .paper-list {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

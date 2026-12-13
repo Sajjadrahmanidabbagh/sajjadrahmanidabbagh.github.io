@@ -1,6 +1,6 @@
 ---
-title: Deep learning-enabled technologies for bioimage analysis
-short: DL bioimage analysis
+title: "Deep Learning-Enabled Technologies for Bioimage Analysis"
+short: DL Bioimage Analysis
 authors: [F. Rabbi, S. R. Dabbagh, P. Angin, A. K. Yetisen, S. Tasoglu]
 venue: Micromachines
 publisher: MDPI

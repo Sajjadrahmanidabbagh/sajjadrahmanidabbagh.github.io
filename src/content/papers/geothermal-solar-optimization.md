@@ -1,6 +1,6 @@
 ---
-title: Multi-objective design optimization of a multi-generation energy system based on geothermal and solar energy
-short: Geothermal-solar energy system
+title: "Multi-Objective Design Optimization of a Multi-Generation Energy System Based on Geothermal and Solar Energy"
+short: Optimization of Renewables
 authors: [S. M. Alirahmi, S. R. Dabbagh, P. Ahmadi, S. Wongwises]
 venue: Energy Conversion and Management
 publisher: Elsevier

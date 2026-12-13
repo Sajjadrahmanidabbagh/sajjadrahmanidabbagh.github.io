@@ -1,6 +1,6 @@
 ---
-title: Machine learning-enabled optimization of extrusion-based 3D printing
-short: ML for 3D printing
+title: "Machine Learning-Enabled Optimization of Extrusion-Based 3D Printing"
+short: 3D Printing Optimization
 authors: [S. R. Dabbagh, O. Ozcan, S. Tasoglu]
 venue: Methods
 publisher: Elsevier
@@ -8,7 +8,7 @@ year: 2022
 url: https://doi.org/10.1016/j.ymeth.2022.08.002
 film: /videos/3D_Printing_opt.html
 poster: ../../assets/images/film-3d-printing.jpg
-order: 4
+order: 3
 ---
 
 - Finding the right printing settings is still mostly trial and error, which wastes time and material.

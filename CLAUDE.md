@@ -32,7 +32,7 @@ All personal content lives in `src/data/` and `src/content/`. Layouts and compon
 | Name, title, tagline, intro, summary, email, links (GitHub/LinkedIn/Scholar), photos, interests | `src/data/profile.yml` |
 | Education (one file each, own page at `/education/<filename>/`; write the explanation in the body) | `src/content/education/<name>.md` |
 | A project (box on Projects & Papers; body = expanded details) | `src/content/projects/<name>.md` |
-| A paper (full-width box on Projects & Papers; body = 3-4 bullet points; `short:` = jump-button label; `film:` = HTML film in `public/videos/`; `poster:` = still from the film in `src/assets/images/`, made with headless Chromium from `<film>.html?t=<seconds>`) | `src/content/papers/<name>.md` |
+| A paper (box on Projects & Papers, 2 per row; body = 3-4 bullet points; `short:` = jump-button label; `film:` = HTML film in `public/videos/`; `poster:` = still from the film in `src/assets/images/`, made with headless Chromium from `<film>.html?t=<seconds>`) | `src/content/papers/<name>.md` |
 | A talk / poster (box on Experience & Talks; body = expanded details) | `src/content/talks/<name>.md` |
 | Work / teaching experience | `src/data/experience.yml` |
 | Honors & awards | `src/data/awards.yml` |
@@ -53,7 +53,7 @@ Items are sorted by the `order:` field in their frontmatter.
   - summary, profile links, education (each item opens its own page in a new tab)
   - skills, languages, certificates, interests (not clickable)
   - two summary boxes, each a single link opening in a new tab: Projects & Papers, and Experience, Awards & Talks
-- **Projects & Papers** `/projects/`: only the papers (from `src/content/papers/`), one full-width box each (not clickable/expandable), with jump buttons under the title. Each box: title, journal (or "Under publication"), DOI link, authors, bullet points, and an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`). Project files in `src/content/projects/` are not shown on this page.
+- **Projects & Papers** `/projects/`: only the papers (from `src/content/papers/`), two boxes per row (one on narrow screens; not clickable/expandable), with jump buttons under the title. Each box: title, journal (or "Under publication"), DOI link, authors, bullet points, and an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`). Project files in `src/content/projects/` are not shown on this page.
 - **Experience & Talks** `/experience/`: work experience, awards, and talk rows (expandable).
 - **Contact** `/contact/`: small boxes for email and each profile link, opening in a new tab.
 - A "Back to main page" button sits on About & CV, Projects & Papers, and Contact.

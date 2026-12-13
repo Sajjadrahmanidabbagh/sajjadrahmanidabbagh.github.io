@@ -1,11 +1,11 @@
 ---
-title: "Ion-to-Image (i2i) v2: An improved mass spectrometry image analysis tool"
-short: i2i v2
+title: "Ion-to-Image (i2i) v2: An Improved Mass Spectrometry Image Analysis Tool"
+short: i2i
 authors: [S. R. Dabbagh, R. Martinis, V. V. Sharma, G. Toth, O. Goksel, I. Lanekoff]
 venue: Under publication
 film: /videos/i2i.html
 poster: ../../assets/images/film-i2i.jpg
-order: 1
+order: 2
 ---
 
 - Mass spectrometry imaging (MSI) maps thousands of molecules across a tissue at once, without labels or antibodies, but it produces gigabytes to terabytes of data that are hard to analyze.

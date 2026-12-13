@@ -1,6 +1,6 @@
 ---
-title: 3D-printed microrobots from design to translation
-short: 3D-printed microrobots
+title: "3D-Printed Microrobots from Design to Translation"
+short: Microrobots
 authors: [S. R. Dabbagh, M. R. Sarabi, M. T. Birtek, S. Seyfi, M. Sitti, S. Tasoglu]
 venue: Nature Communications
 publisher: Nature
@@ -8,7 +8,7 @@ year: 2022
 url: https://doi.org/10.1038/s41467-022-33409-3
 film: /videos/Microrobots.html
 poster: ../../assets/images/film-microrobots.jpg
-order: 3
+order: 4
 ---
 
 - Microrobots can reach places in the body that are hard to access, for targeted drug delivery, sampling, minimally invasive surgery and imaging.
