@@ -130,6 +130,12 @@ li {
   hyphens: auto;
   -webkit-hyphens: auto;
 }
+/* Headings (also inside list items) stay left-aligned. */
+:is(h1, h2, h3, h4) {
+  text-align: start;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
 
 .container {
   width: 100%;
