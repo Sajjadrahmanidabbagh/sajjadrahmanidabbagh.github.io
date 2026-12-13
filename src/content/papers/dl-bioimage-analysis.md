@@ -1,11 +1,16 @@
 ---
 title: Deep learning-enabled technologies for bioimage analysis
+short: DL bioimage analysis
 authors: [F. Rabbi, S. R. Dabbagh, P. Angin, A. K. Yetisen, S. Tasoglu]
 venue: Micromachines
 publisher: MDPI
-order: 3
-# year: TODO
-# url: TODO (DOI link)
+year: 2022
+url: https://doi.org/10.3390/mi13020260
+film: /videos/DL_Bioimage.html
+order: 5
 ---
 
-<!-- TODO: briefly explain this paper. -->
+- Modern microscopes produce images faster than experts can analyze them, and manual analysis is slow and can be biased.
+- Deep learning can measure and classify cell shapes automatically, a key step toward early disease detection.
+- Explains the core ideas of deep learning and shows uses in embryology, ovulation testing, pregnancy outcome prediction, cancer histology and kidney disease.
+- Faster, more objective image analysis can lead to earlier diagnosis and more accessible healthcare.

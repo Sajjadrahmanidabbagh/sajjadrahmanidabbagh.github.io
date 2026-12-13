@@ -82,7 +82,9 @@ const papers = defineCollection({
   loader: glob({ pattern: '**/*.md', base: 'src/content/papers' }),
   schema: z.object({
     title: z.string(),
+    short: z.string().optional(), // label for the jump button on Projects & Papers
     authors: z.array(z.string()),
+    film: z.string().optional(), // self-contained HTML film in public/videos/, e.g. /videos/clip.html
     venue: z.string(),
     publisher: z.string().optional(),
     year: z.number().optional(),

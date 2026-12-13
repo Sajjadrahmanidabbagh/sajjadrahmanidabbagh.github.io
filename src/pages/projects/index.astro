@@ -1,18 +1,15 @@
 ---
-import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BackButton from '../../components/BackButton.astro';
-import Expandable from '../../components/Expandable.astro';
-import Media from '../../components/Media.astro';
-import { hasBody } from '../../lib/content';
+import Film from '../../components/Film.astro';
 
 const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) => a.data.order - b.data.order;
-const withContent = async <T extends Parameters<typeof render>[0]>(items: T[]) =>
-  Promise.all(items.map(async (item) => ({ item, Content: (await render(item)).Content })));
-
-const projects = await withContent((await getCollection('projects')).sort(byOrder));
-const papers = await withContent((await getCollection('papers')).sort(byOrder));
+const papers = await Promise.all(
+  (await getCollection('papers'))
+    .sort(byOrder)
+    .map(async (item) => ({ item, Content: (await render(item)).Content })),
+);
 // Highlight the site owner's name in author lists.
 const ME = 'S. R. Dabbagh';
 ---
@@ -20,167 +17,118 @@ const ME = 'S. R. Dabbagh';
 <BaseLayout title="Projects & Papers" description="Research projects and publications.">
   <header class="page-header container">
     <BackButton />
-    <span class="eyebrow" data-reveal>Projects & Papers</span>
-    <h1 data-reveal style="--reveal-delay:80ms">Research</h1>
+    <h1 data-reveal>Projects & Papers</h1>
+    <nav class="jump" aria-label="Jump to a paper" data-reveal style="--reveal-delay:80ms">
+      {papers.map(({ item: p }) => <a class="jump-btn" href={`#paper-${p.id}`}>{p.data.short ?? p.data.title}</a>)}
+    </nav>
   </header>
 
-  <section class="container">
-    <h2 data-reveal>Projects</h2>
-    <div class="project-grid">
-      {
-        projects.map(({ item: p, Content }, i) => (
-          <Expandable id={`project-${p.id}`} variant="card" index={i}>
-            <span slot="head" class="card-head">
-              <span class="thumb">
-                {p.data.cover ? (
-                  <Image src={p.data.cover} alt={p.data.coverAlt ?? ''} widths={[400, 700, 1000]} sizes="(max-width: 760px) 100vw, 50vw" />
-                ) : (
-                  <span class="placeholder" aria-hidden="true" />
-                )}
-              </span>
-              <span class="card-text">
-                <span class="period muted">{p.data.period}</span>
-                <span class="item-title">{p.data.title}</span>
-                <span class="muted">{p.data.summary}</span>
-              </span>
-            </span>
-            {p.data.tags.length > 0 && <ul class="tags">{p.data.tags.map((t) => <li>{t}</li>)}</ul>}
-            {hasBody(p.body) ? <Content /> : <p class="muted">More details coming soon.</p>}
-            <Media title={p.data.title} youtubeId={p.data.youtubeId} video={p.data.video} links={p.data.links} />
-          </Expandable>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="section container">
-    <h2 data-reveal>Papers</h2>
-    <div class="paper-list">
-      {
-        papers.map(({ item: p, Content }, i) => (
-          <Expandable id={`paper-${p.id}`} variant="row" index={i}>
-            <span slot="head" class="row-head">
-              <span class="item-title">{p.data.title}</span>
-              <span class="authors">
-                {p.data.authors.map((a, j) => (
-                  <>
-                    {a === ME ? <strong>{a}</strong> : a}
-                    {j < p.data.authors.length - 1 ? ', ' : ''}
-                  </>
-                ))}
-              </span>
-              <span class="venue muted">
-                <em>{p.data.venue}</em>
-                {p.data.publisher && ` · ${p.data.publisher}`}
-                {p.data.year && ` · ${p.data.year}`}
-              </span>
-            </span>
-            {hasBody(p.body) ? <Content /> : <p class="muted">More details coming soon.</p>}
-            <Media
-              title={p.data.title}
-              youtubeId={p.data.youtubeId}
-              video={p.data.video}
-              links={p.data.url ? [{ label: 'Read the paper', url: p.data.url }, ...p.data.links] : p.data.links}
-            />
-          </Expandable>
-        ))
-      }
-    </div>
+  <section class="container paper-list">
+    {
+      papers.map(({ item: p, Content }) => (
+        <article class="paper" id={`paper-${p.id}`} data-reveal>
+          <h2 class="paper-title">{p.data.title}</h2>
+          <p class="venue">
+            <em>{p.data.venue}</em>
+            {p.data.publisher && ` · ${p.data.publisher}`}
+            {p.data.year && ` · ${p.data.year}`}
+          </p>
+          {p.data.url && (
+            <p class="doi">
+              <a href={p.data.url} target="_blank" rel="noopener noreferrer">
+                {p.data.url.replace(/^https?:\/\/(dx\.)?doi\.org\//, 'DOI: ')} <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
+          <p class="authors">
+            {p.data.authors.map((a, j) => (
+              <>
+                {a === ME ? <strong>{a}</strong> : a}
+                {j < p.data.authors.length - 1 ? ', ' : ''}
+              </>
+            ))}
+          </p>
+          <div class="prose points">
+            <Content />
+          </div>
+          {p.data.film && <Film src={p.data.film} title={p.data.title} />}
+        </article>
+      ))
+    }
   </section>
 </BaseLayout>
 
 <style>
-  .project-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.25rem;
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 1.5rem;
   }
-  .card-head {
-    display: flex;
-    flex-direction: column;
+  .jump-btn {
+    font-size: 0.82rem;
+    font-weight: 550;
+    padding: 0.4em 0.9em;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-elev);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--ease);
   }
-  .thumb {
-    display: block;
-    aspect-ratio: 5 / 2;
-    overflow: hidden;
-    background: var(--accent-soft);
-  }
-  .thumb :global(img),
-  .placeholder {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.8s var(--ease);
-  }
-  .placeholder {
-    background:
-      radial-gradient(circle at 25% 30%, var(--accent-soft), transparent 60%),
-      linear-gradient(135deg, var(--accent-soft), transparent);
-  }
-  :global(.xp-card:hover) .thumb :global(img) {
-    transform: scale(1.04);
-  }
-  .card-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 1.25rem 1.5rem 0.5rem;
-  }
-  .card-head + :global(.xp-more),
-  :global(.xp-card .xp-more) {
-    padding: 0 1.5rem 1.25rem;
-  }
-  /* An opened project shows image and text side by side. */
-  :global(.xp-card.open) .card-head {
-    flex-direction: row;
-  }
-  :global(.xp-card.open) .thumb {
-    flex: 0 0 40%;
-    aspect-ratio: 16 / 10;
-  }
-  :global(.xp-card.open) .card-text {
-    justify-content: center;
-    padding: 1.5rem;
-  }
-
-  .item-title {
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-  }
-  .period {
-    font-size: 0.85rem;
+  .jump-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
   }
 
   .paper-list {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
+    gap: 2rem;
+    padding-bottom: var(--space-section);
   }
-  .row-head {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 1.1rem 1.5rem 0.4rem;
+  .paper {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-elev);
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    scroll-margin-top: 88px;
+    transition: box-shadow 0.4s var(--ease), border-color 0.4s var(--ease), opacity 0.9s var(--ease), transform 0.9s var(--ease);
   }
-  :global(.xp-row .xp-more) {
-    padding: 0 1.5rem 1rem;
+  .paper:hover {
+    box-shadow: var(--shadow);
+    border-color: transparent;
   }
-  .authors,
+  .paper-title {
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.6rem;
+  }
+  .venue,
+  .doi,
+  .authors {
+    font-size: 0.95rem;
+    margin: 0 0 0.35rem;
+  }
   .venue {
-    font-size: 0.93rem;
+    color: var(--muted);
   }
-
-  @media (max-width: 760px) {
-    .project-grid {
-      grid-template-columns: 1fr;
-    }
-    :global(.xp-card.open) .card-head {
-      flex-direction: column;
-    }
+  .authors {
+    margin-bottom: 1.25rem;
+  }
+  .points {
+    max-width: none;
+    margin-bottom: 1.5rem;
+  }
+  .points :global(ul) {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+  .points :global(li) {
+    margin-bottom: 0.5rem;
+    line-height: 1.55;
   }
 </style>

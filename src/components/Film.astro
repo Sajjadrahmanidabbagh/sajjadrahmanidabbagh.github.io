@@ -1,0 +1,97 @@
+---
+// HTML film (self-contained page in public/videos/). Nothing loads or plays until the user
+// presses the play button; then the film is loaded in an iframe and starts.
+interface Props {
+  src: string;
+  title: string;
+}
+const { src, title } = Astro.props;
+---
+
+<div class="film" data-film={src} data-title={title}>
+  <button type="button" class="film-play" aria-label={`Play video: ${title}`}>
+    <span class="film-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+    </span>
+    <span class="film-label">Play video</span>
+  </button>
+</div>
+
+<script>
+  function initFilms() {
+    document.querySelectorAll<HTMLElement>('[data-film]:not([data-bound])').forEach((box) => {
+      box.dataset.bound = '1';
+      box.querySelector('.film-play')!.addEventListener('click', () => {
+        const frame = document.createElement('iframe');
+        frame.src = box.dataset.film!;
+        frame.title = box.dataset.title ?? 'Video';
+        frame.allow = 'autoplay; fullscreen';
+        frame.allowFullscreen = true;
+        box.replaceChildren(frame);
+        frame.focus();
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', initFilms);
+</script>
+
+<style>
+  .film {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 30%, var(--accent-soft), transparent 60%),
+      #0b0d12;
+  }
+  .film iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .film-play {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    color: #fff;
+  }
+  .film-icon {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    transition: transform 0.4s var(--ease);
+  }
+  .film-icon svg {
+    width: 2rem;
+    height: 2rem;
+    margin-left: 0.2rem;
+    fill: #fff;
+  }
+  .film-label {
+    font-size: 0.9rem;
+    font-weight: 550;
+    opacity: 0.85;
+  }
+  .film-play:hover .film-icon {
+    transform: scale(1.08);
+  }
+  .film-play:focus-visible .film-icon {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+  }
+</style>
