@@ -49,10 +49,12 @@ Items are sorted by the `order:` field in their frontmatter.
 ### Pages (V2)
 
 - **Home** `/`: big photo, short intro, and three boxes (About & CV, Projects & Papers, Contact). It should fit one screen on desktop.
-- **About & CV** `/about/`:
-  - summary, profile links, education (each item opens its own page in a new tab)
-  - skills, languages, certificates, interests (not clickable)
+- **About & CV** `/about/` (top to bottom):
+  - name, then `aboutLead` from profile.yml (no profile links here; they are in the footer and on Contact)
+  - Summary (left) and the graduation photo `aboutImage` (right)
+  - Education (left; each item opens its own page in a new tab) next to Skills and Certificates (right)
   - two summary boxes, each a single link opening in a new tab: Projects & Papers, and Experience, Awards & Talks
+  - Languages (left) and Interests (right), not clickable
 - **Projects & Papers** `/projects/`: only the papers (from `src/content/papers/`), two boxes per row (one on narrow screens; not clickable/expandable), with jump buttons under the title. Each box: title, journal (or "Under publication"), DOI link, authors, bullet points, and an HTML film that loads only when the user presses play, with a banner image before play and a fullscreen button (`src/components/Film.astro`). Project files in `src/content/projects/` are not shown on this page.
 - **Experience & Talks** `/experience/`: work experience, awards, and talk rows (expandable).
 - **Contact** `/contact/`: small boxes for email and each profile link, opening in a new tab.
