@@ -26,7 +26,7 @@ const initials = (name: string) =>
   <header class="page-header container with-anim">
     <LabAnimation />
     <BackButton />
-    <h1 data-reveal>Projects & Papers</h1>
+    <h1 data-reveal>Projects & Papers <span class="title-note">(selected)</span></h1>
     <nav class="jump" aria-label="Jump to a paper" data-reveal style="--reveal-delay:80ms">
       {papers.map(({ item: p }) => <a class="jump-btn" href={`#paper-${p.id}`}>{p.data.short ?? p.data.title}</a>)}
     </nav>
@@ -108,11 +108,24 @@ const initials = (name: string) =>
     background: var(--bg-elev);
     padding: clamp(1.25rem, 2.5vw, 1.75rem);
     scroll-margin-top: 88px;
-    transition: box-shadow 0.4s var(--ease), border-color 0.4s var(--ease), opacity 0.9s var(--ease), transform 0.9s var(--ease);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease),
+      border-color 0.4s var(--ease),
+      opacity 0.9s var(--ease);
   }
+  /* Same hover as the boxes on the About page: lifts a little, blue border. */
   .paper:hover {
+    transform: translateY(-4px);
     box-shadow: var(--shadow);
-    border-color: transparent;
+    border-color: var(--accent);
+  }
+  .title-note {
+    font-size: 0.3em;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+    vertical-align: middle;
   }
   .paper-title {
     font-size: clamp(1.15rem, 1.7vw, 1.35rem);

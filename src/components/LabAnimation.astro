@@ -2,16 +2,16 @@
 // Decorative background for the Projects & Papers page (pure SVG + SMIL, no libraries).
 // Two quiet scenes side by side, on one floor line:
 //   left:  a 3D printer prints a small vase layer by layer, then the print fades and starts again
-//   right: a board on the wall: a short Python training script is typed line by line, then a
-//          training plot (loss falling, accuracy rising) is drawn as training runs; then the
+//   right: a board on the wall: a short Python training script is typed line by line while a
+//          training plot (loss falling, accuracy rising) is drawn next to it; then the
 //          board is cleared and it starts again
 // Placed in the band between the site header and the "Back to main page" button. It stays in
 // place while the page scrolls and fades only a little. Frozen on a still frame for
 // prefers-reduced-motion.
 
 const W = 1400;
-const H = 240;
-const FLOOR = 225;
+const H = 200;
+const FLOOR = 180; // one base line under the printer and the board
 const f = (n: number) => +n.toFixed(2);
 const kts = (ts: number[], L: number) => ts.map((t) => Math.min(1, Math.max(0, t / L)).toFixed(5)).join(';');
 
@@ -93,8 +93,8 @@ const codeLines = code.map((l, i) => {
   return { ...l, chars, x, y, t0, t1, w: chars * CW };
 });
 const TYPE_END = codeLines[codeLines.length - 1].t1;
-const TRAIN0 = TYPE_END + 0.6;
-const TRAIN1 = TRAIN0 + 9;
+const TRAIN0 = codeLines[0].t0; // the plot starts with the typing
+const TRAIN1 = TYPE_END + 2;
 const CLEAR0 = TRAIN1 + 3;
 const CLEAR1 = CLEAR0 + 1.5;
 const BL = Math.ceil(CLEAR1 + 1); // loop (s)
@@ -155,10 +155,11 @@ const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, 
     </defs>
 
     <!-- floor -->
-    <line x1="160" y1={FLOOR} x2="1250" y2={FLOOR} class="lab-floor"></line>
+    <line x1="250" y1={FLOOR} x2="1250" y2={FLOOR} class="lab-floor"></line>
 
     <!-- ============ 3D printer ============ -->
-    <g transform="translate(100 0)">
+    <!-- scaled to the height of the board (printer drawing spans y 34..224) -->
+    <g transform="translate(180 -3.2) scale(0.8)">
     <g class="lab-line">
       <rect x="120" y="34" width="240" height="184" rx="8"></rect>
       <line x1="138" y1="40" x2="138" y2="212"></line>
