@@ -5,6 +5,8 @@
   title: Researcher
   tagline: Biomedical image analysis & artificial intelligence
   affiliation: Image Analysis Division & Biomedical Center (BMC), Uppsala University
+  # Line under the name on the About page.
+  aboutLead: Deep Learning, Image Analysis, Biomedical Engineering, Optimization
   location: Uppsala, Sweden
   email: sajjad.rahmani.d@gmail.com
   # Phone number intentionally not published.
@@ -42,5 +44,5 @@
     - Restoring, renovating, and repairing older items
   photo: ../assets/images/portrait.jpg
   photoAlt: Portrait of Sajjad Rahmani Dabbagh
-  aboutImage: ../assets/images/talk.jpg
-  aboutImageAlt: Sajjad Rahmani Dabbagh giving a talk at an eSSENCE event at Uppsala University
+  aboutImage: ../assets/images/graduation.jpg
+  aboutImageAlt: Sajjad Rahmani Dabbagh in graduation gown and cap in front of a clock tower

@@ -1,6 +1,7 @@
 ---
-title: Researcher (eSSENCE Research Program)
-org: Uppsala University - Image Analysis Division & Biomedical Center (BMC)
+title: Researcher
+org: Uppsala University
+details: eSSENCE Research Program · Image Analysis Division & Biomedical Center (BMC)
 location: Uppsala, Sweden
 period: 2025 - Present
 order: 1

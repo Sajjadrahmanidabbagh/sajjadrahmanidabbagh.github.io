@@ -1,5 +1,5 @@
 ---
-title: B.Sc. in Mechanical Engineering
+title: B.Sc. in Engineering
 org: University of Tabriz (TBZU)
 location: Tabriz, Iran
 details: "GPA: 3.33/4"

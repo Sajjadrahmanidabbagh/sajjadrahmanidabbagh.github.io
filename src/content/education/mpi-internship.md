@@ -1,5 +1,5 @@
 ---
-title: Internship
+title: Guest Researcher
 org: Max Planck Institute for Intelligent Systems
 location: Stuttgart, Germany
 details: "Advisor: Prof. Dr. Metin Sitti"
