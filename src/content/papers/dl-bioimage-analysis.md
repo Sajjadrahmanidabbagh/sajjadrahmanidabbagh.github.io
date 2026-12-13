@@ -7,6 +7,7 @@ publisher: MDPI
 year: 2022
 url: https://doi.org/10.3390/mi13020260
 film: /videos/DL_Bioimage.html
+poster: ../../assets/images/film-dl-bioimage.jpg
 order: 5
 ---
 

@@ -1,34 +1,82 @@
 ---
 // HTML film (self-contained page in public/videos/). Nothing loads or plays until the user
 // presses the play button; then the film is loaded in an iframe and starts.
+// A banner image (a still from the film) shows before play; a button toggles fullscreen.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
 interface Props {
   src: string;
   title: string;
+  poster?: ImageMetadata;
 }
-const { src, title } = Astro.props;
+const { src, title, poster } = Astro.props;
 ---
 
 <div class="film" data-film={src} data-title={title}>
+  {
+    poster && (
+      <Image
+        class="film-poster"
+        src={poster}
+        alt={`Still from the video: ${title}`}
+        widths={[640, 1000, 1400, 1920]}
+        sizes="(max-width: 1200px) 100vw, 1100px"
+      />
+    )
+  }
   <button type="button" class="film-play" aria-label={`Play video: ${title}`}>
     <span class="film-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
     </span>
-    <span class="film-label">Play video</span>
+  </button>
+  <button type="button" class="film-fs" aria-label="Full screen" title="Full screen">
+    <svg class="fs-open" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 3v-3h2v5h-5v-2h3z"></path>
+    </svg>
+    <svg class="fs-close" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4h2v5H4V7h3V4zm8 0h2v3h3v2h-5V4zM4 15h5v5H7v-3H4v-2zm11 0h5v2h-3v3h-2v-5z"></path>
+    </svg>
   </button>
 </div>
 
 <script>
+  type FsElement = HTMLElement & { webkitRequestFullscreen?: () => void };
+  type FsDocument = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+
   function initFilms() {
-    document.querySelectorAll<HTMLElement>('[data-film]:not([data-bound])').forEach((box) => {
+    document.querySelectorAll<FsElement>('[data-film]:not([data-bound])').forEach((box) => {
       box.dataset.bound = '1';
-      box.querySelector('.film-play')!.addEventListener('click', () => {
+      const play = box.querySelector<HTMLButtonElement>('.film-play')!;
+      const fs = box.querySelector<HTMLButtonElement>('.film-fs')!;
+      const doc = document as FsDocument;
+
+      // Replace the banner and play button with the film.
+      const load = () => {
+        if (box.querySelector('iframe')) return;
         const frame = document.createElement('iframe');
         frame.src = box.dataset.film!;
         frame.title = box.dataset.title ?? 'Video';
         frame.allow = 'autoplay; fullscreen';
         frame.allowFullscreen = true;
-        box.replaceChildren(frame);
+        box.querySelector('.film-poster')?.remove();
+        play.replaceWith(frame);
         frame.focus();
+      };
+      play.addEventListener('click', load);
+
+      // Fullscreen for the whole film box (hidden where the browser can't do it, e.g. iPhone).
+      if (!box.requestFullscreen && !box.webkitRequestFullscreen) {
+        fs.hidden = true;
+        return;
+      }
+      fs.addEventListener('click', () => {
+        if (doc.fullscreenElement === box || doc.webkitFullscreenElement === box) {
+          (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc);
+          return;
+        }
+        load();
+        (box.requestFullscreen ?? box.webkitRequestFullscreen)?.call(box);
       });
     });
   }
@@ -42,29 +90,39 @@ const { src, title } = Astro.props;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius);
     overflow: hidden;
-    background:
-      radial-gradient(circle at 30% 30%, var(--accent-soft), transparent 60%),
-      #0b0d12;
+    background: #0b0d12;
   }
-  .film iframe {
+  .film:fullscreen {
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: #000;
+  }
+  /* Created by the script, so it needs :global to get these styles. */
+  .film :global(iframe),
+  .film-poster {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
   }
+  .film-poster {
+    object-fit: cover;
+  }
+
   .film-play {
     all: unset;
     box-sizing: border-box;
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
+    display: grid;
+    place-items: center;
     cursor: pointer;
-    color: #fff;
+    background: rgba(0, 0, 0, 0.18);
+    transition: background 0.3s var(--ease);
+  }
+  .film-play:hover {
+    background: rgba(0, 0, 0, 0.05);
   }
   .film-icon {
     display: grid;
@@ -82,16 +140,53 @@ const { src, title } = Astro.props;
     margin-left: 0.2rem;
     fill: #fff;
   }
-  .film-label {
-    font-size: 0.9rem;
-    font-weight: 550;
-    opacity: 0.85;
-  }
   .film-play:hover .film-icon {
     transform: scale(1.08);
   }
   .film-play:focus-visible .film-icon {
     outline: 2px solid #fff;
     outline-offset: 4px;
+  }
+
+  .film-fs {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.25s var(--ease), background 0.25s var(--ease);
+  }
+  .film-fs[hidden] {
+    display: none;
+  }
+  .film-fs:hover,
+  .film-fs:focus-visible {
+    opacity: 1;
+    background: rgba(0, 0, 0, 0.8);
+  }
+  .film-fs:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .film-fs svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: #fff;
+  }
+  .fs-close,
+  .film:fullscreen .fs-open {
+    display: none;
+  }
+  .film:fullscreen .fs-close {
+    display: block;
   }
 </style>

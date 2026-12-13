@@ -7,6 +7,7 @@ publisher: Elsevier
 year: 2020
 url: https://doi.org/10.1016/j.enconman.2019.112426
 film: /videos/Geothermal_opt.html
+poster: ../../assets/images/film-geothermal.jpg
 order: 7
 ---
 

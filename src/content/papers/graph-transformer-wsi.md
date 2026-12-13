@@ -4,6 +4,7 @@ short: Graph-WSI metastasis
 authors: [M. Acerbis, S. R. Dabbagh]
 venue: Under publication
 film: /videos/Graph_WSI.html
+poster: ../../assets/images/film-graph-wsi.jpg
 order: 2
 ---
 

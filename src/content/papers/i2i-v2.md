@@ -4,6 +4,7 @@ short: i2i v2
 authors: [S. R. Dabbagh, R. Martinis, V. V. Sharma, G. Toth, O. Goksel, I. Lanekoff]
 venue: Under publication
 film: /videos/i2i.html
+poster: ../../assets/images/film-i2i.jpg
 order: 1
 ---
 

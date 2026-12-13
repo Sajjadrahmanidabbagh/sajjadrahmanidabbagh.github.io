@@ -7,6 +7,7 @@ publisher: Cell Press
 year: 2021
 url: https://doi.org/10.1016/j.isci.2020.102012
 film: /videos/Microneedles.html
+poster: ../../assets/images/film-microneedles.jpg
 order: 6
 ---
 

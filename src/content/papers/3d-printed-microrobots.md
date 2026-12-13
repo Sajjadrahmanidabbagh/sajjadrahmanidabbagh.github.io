@@ -7,6 +7,7 @@ publisher: Nature
 year: 2022
 url: https://doi.org/10.1038/s41467-022-33409-3
 film: /videos/Microrobots.html
+poster: ../../assets/images/film-microrobots.jpg
 order: 3
 ---
 

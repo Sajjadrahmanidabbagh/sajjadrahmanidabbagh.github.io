@@ -7,6 +7,7 @@ publisher: Elsevier
 year: 2022
 url: https://doi.org/10.1016/j.ymeth.2022.08.002
 film: /videos/3D_Printing_opt.html
+poster: ../../assets/images/film-3d-printing.jpg
 order: 4
 ---
 
