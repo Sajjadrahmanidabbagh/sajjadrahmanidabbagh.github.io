@@ -23,7 +23,7 @@ const initials = (name: string) =>
 ---
 
 <BaseLayout title="Projects & Papers" description="Research projects and publications.">
-  <header class="page-header container">
+  <header class="page-header container with-anim">
     <LabAnimation />
     <BackButton />
     <h1 data-reveal>Projects & Papers</h1>
@@ -68,6 +68,10 @@ const initials = (name: string) =>
 </BaseLayout>
 
 <style>
+  /* Taller top space: the animation fills it, the "Back to main page" button sits below it. */
+  .with-anim {
+    padding-top: clamp(56px, 17vw, 250px);
+  }
   .jump {
     display: flex;
     flex-wrap: wrap;

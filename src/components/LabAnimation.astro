@@ -1,13 +1,13 @@
 ---
 // Decorative background for the Projects & Papers page (pure SVG + SMIL, no libraries).
-// Three quiet scenes side by side, joined by one floor line:
-//   left:   a 3D printer prints a small vase layer by layer, then the print fades and starts again
-//   middle: a person at a microscope slowly turns the focus knob; the cells they see (bubble)
-//           drift and come in and out of focus
-//   right:  a person writes on a board on the wall: lines of writing and a small plot appear
-//           where the pen moves, the person steps along, then the board is wiped and starts again
-// Placed in the band between the site header and the page title. It stays in place while the
-// page scrolls and fades almost out. Frozen on a still frame for prefers-reduced-motion.
+// Two quiet scenes side by side, on one floor line:
+//   left:  a 3D printer prints a small vase layer by layer, then the print fades and starts again
+//   right: a board on the wall: a short Python training script is typed line by line, then a
+//          training plot (loss falling, accuracy rising) is drawn as training runs; then the
+//          board is cleared and it starts again
+// Placed in the band between the site header and the "Back to main page" button. It stays in
+// place while the page scrolls and fades only a little. Frozen on a still frame for
+// prefers-reduced-motion.
 
 const W = 1400;
 const H = 240;
@@ -59,155 +59,106 @@ const TIP0 = BED - LH; // nozzle tip y while printing layer 0
 const nozzleGlow = { keyTimes: kts([0, PRINT_END - 0.2, PRINT_END + 0.3, PL - 0.4, PL], PL), values: '0.9;0.9;0;0;0.9' };
 const printFade = { keyTimes: kts([0, FADE0, FADE1, PL], PL), values: '1;1;0;0' };
 
-// ---------------- right: person writing on a board ----------------
-const BL = { x: 1000, y: 24, w: 300, h: 138 }; // board
-const SPEED = 55; // px per second while writing
-const LIFT = 0.25; // pen lift between words (s)
-const MOVE = 0.8; // move to the start of the next line (s)
-const rnd = (a: number, b: number) => {
-  let h = 2166136261;
-  for (const v of [a, b]) h = Math.imul(h ^ (v + 0x9e37), 16777619);
-  return ((h >>> 0) % 10000) / 10000;
-};
-type Pt = [number, number];
-type Stroke = { pts: Pt[] };
-// one word of "handwriting": a row of small humps of different heights
-const word = (x0: number, x1: number, base: number, seed: number): Pt[] => {
-  const pts: Pt[] = [];
-  const letterW = 6;
-  for (let x = x0; x <= x1 + 0.01; x += 1.5) {
-    const k = Math.floor((x - x0) / letterW);
-    const h = 3 + 4 * rnd(seed, k) + (rnd(seed + 7, k) > 0.85 ? 4 : 0);
-    pts.push([f(x), f(base - h * Math.abs(Math.sin((Math.PI * (x - x0)) / letterW)))]);
-  }
-  return pts;
-};
-// a line of writing: words of different lengths with gaps
-const writingLine = (x0: number, x1: number, base: number, seed: number): Stroke[] => {
-  const out: Stroke[] = [];
-  let x = x0;
-  let n = 0;
-  while (x < x1 - 12) {
-    const len = Math.min(18 + Math.round(30 * rnd(seed, n)), x1 - x);
-    out.push({ pts: word(x, x + len, base, seed * 31 + n) });
-    x += len + 9;
-    n++;
-  }
-  return out;
-};
-// small plot: axes, then a rising curve
-const plotAxes: Stroke = { pts: [[1238, 40], [1238, 98], [1288, 98]] };
-const plotCurve: Stroke = {
-  pts: Array.from({ length: 26 }, (_, i) => {
-    const x = 1241 + i * 1.8;
-    return [f(x), f(94 - 46 / (1 + Math.exp(-(x - 1262) / 4.5)))] as Pt;
-  }),
-};
-const groups: Stroke[][] = [
-  writingLine(1024, 1212, 52, 1),
-  writingLine(1024, 1178, 80, 2),
-  [plotAxes, plotCurve],
-  writingLine(1024, 1270, 112, 3),
-  writingLine(1024, 1150, 140, 4),
+// ---------------- right: board with Python code and a training plot ----------------
+const BD = { x: 620, y: 22, w: 600, h: 150 }; // board
+const CODE_X = 642;
+const CODE_Y = 44; // first baseline
+const LINE_H = 14;
+const CW = 6.6; // width of one monospace character at font-size 11
+const CPS = 18; // typing speed, characters per second
+const LINE_GAP = 0.3; // pause between lines (s)
+type Seg = { t: string; kw?: boolean };
+const K = (t: string): Seg => ({ t, kw: true });
+const N = (t: string): Seg => ({ t });
+// each line: indent (spaces) and its pieces (keywords are drawn bold)
+const code: { indent: number; segs: Seg[] }[] = [
+  { indent: 0, segs: [K('import'), N(' torch')] },
+  { indent: 0, segs: [K('from'), N(' torch '), K('import'), N(' nn')] },
+  { indent: 0, segs: [] },
+  { indent: 0, segs: [N('model = nn.Sequential(')] },
+  { indent: 4, segs: [N('nn.Conv2d(3, 16, 3), nn.ReLU(),')] },
+  { indent: 4, segs: [N('nn.Flatten(), nn.LazyLinear(2))')] },
+  { indent: 0, segs: [N('opt = torch.optim.Adam(model.parameters())')] },
+  { indent: 0, segs: [K('for'), N(' epoch '), K('in'), N(' range(50):')] },
+  { indent: 4, segs: [N('loss = train_step(model, opt)')] },
 ];
-const segLen = (pts: Pt[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-// timeline: hand positions (t, x, y) and when each stroke is drawn
-const hand: { t: number; x: number; y: number }[] = [];
-const strokes: { d: string; t0: number; t1: number }[] = [];
-let t = 0.6;
-const START = groups[0][0].pts[0];
-hand.push({ t: 0, x: START[0], y: START[1] });
-groups.forEach((g, gi) => {
-  g.forEach((s, si) => {
-    const first = s.pts[0];
-    if (gi > 0 || si > 0) t += si === 0 ? MOVE : LIFT;
-    hand.push({ t, x: first[0], y: first[1] });
-    const dur = segLen(s.pts) / SPEED;
-    const t0 = t;
-    // sample the hand along the stroke, ~0.12 s apart
-    const n = Math.max(2, Math.round(dur / 0.12));
-    const cum: number[] = [0];
-    for (let i = 1; i < s.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]));
-    const total = cum[cum.length - 1];
-    for (let j = 1; j <= n; j++) {
-      const target = (total * j) / n;
-      let i = cum.findIndex((c) => c >= target);
-      if (i < 1) i = 1;
-      const a = (target - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
-      hand.push({
-        t: t0 + (dur * j) / n,
-        x: s.pts[i - 1][0] + a * (s.pts[i][0] - s.pts[i - 1][0]),
-        y: s.pts[i - 1][1] + a * (s.pts[i][1] - s.pts[i - 1][1]),
-      });
-    }
-    t += dur;
-    strokes.push({ d: 'M' + s.pts.map((p) => p.join(' ')).join(' L'), t0, t1: t });
-  });
+let ct = 0.8;
+const codeLines = code.map((l, i) => {
+  const chars = l.segs.reduce((n, s) => n + s.t.length, 0);
+  const x = CODE_X + l.indent * CW;
+  const y = CODE_Y + i * LINE_H;
+  const t0 = ct;
+  const t1 = t0 + chars / CPS;
+  ct = t1 + (chars ? LINE_GAP : 0.15);
+  return { ...l, chars, x, y, t0, t1, w: chars * CW };
 });
-const WRITE_END = t;
-const ERASE0 = WRITE_END + 2.5;
-const ERASE1 = ERASE0 + 1.5;
-const BL_LOOP = Math.ceil(ERASE1 + 1.5);
-hand.push({ t: ERASE0, x: hand[hand.length - 1].x, y: hand[hand.length - 1].y });
-hand.push({ t: BL_LOOP, x: START[0], y: START[1] });
-// the person stands left of the pen; the writing arm is solved from shoulder to pen (2 links)
-const REACH = 44; // body centre is this far left of the pen
-const L1 = 34;
-const L2 = 33;
-const SHOULDER_Y = 90;
-const bx0 = START[0] - REACH;
-const arm = hand.map(({ x, y }) => {
-  const sx = x - REACH + 6;
-  const sy = SHOULDER_Y;
-  const dx = x - sx;
-  const dy = y - sy;
-  const a = Math.min(L1 + L2 - 0.01, Math.hypot(dx, dy));
-  const base = Math.atan2(dy, dx);
-  const alpha = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + a * a - L2 * L2) / (2 * L1 * a))));
-  const ex = sx + L1 * Math.cos(base + alpha); // elbow bends down
-  const ey = sy + L1 * Math.sin(base + alpha);
-  return `M${f(sx)} ${f(sy)} L${f(ex)} ${f(ey)} L${f(x)} ${f(y)}`;
-});
-const handTimes = kts(
-  hand.map((h) => h.t),
-  BL_LOOP,
-);
-const writer = {
-  arm: arm.join(';'),
-  body: hand.map((h) => `${f(h.x - REACH - bx0)} 0`).join(';'),
-  cx: hand.map((h) => f(h.x)).join(';'),
-  cy: hand.map((h) => f(h.y)).join(';'),
-};
-const strokeAnims = strokes.map((s) => ({
-  d: s.d,
-  dash: { keyTimes: kts([0, s.t0, s.t1, ERASE1, BL_LOOP], BL_LOOP), values: '1;1;0;0;1' },
+const TYPE_END = codeLines[codeLines.length - 1].t1;
+const TRAIN0 = TYPE_END + 0.6;
+const TRAIN1 = TRAIN0 + 9;
+const CLEAR0 = TRAIN1 + 3;
+const CLEAR1 = CLEAR0 + 1.5;
+const BL = Math.ceil(CLEAR1 + 1); // loop (s)
+const typing = codeLines.map((l) => ({
+  keyTimes: kts([0, l.t0, l.t1, l.t1 + 0.05, CLEAR1, BL], BL),
+  values: [0, 0, f(l.w), f(l.w + 60), f(l.w + 60), 0].join(';'),
 }));
-const wipe = { keyTimes: kts([0, ERASE0, ERASE1, BL_LOOP], BL_LOOP), values: '0.9;0.9;0;0' };
-const penGlow = { keyTimes: kts([0, 0.5, WRITE_END, WRITE_END + 0.4, BL_LOOP - 0.3, BL_LOOP], BL_LOOP), values: '0;0.9;0.9;0;0;0' };
-
-// ---------------- middle: microscope ----------------
-const ML = 9; // focus cycle (s)
-const cells = [
-  { x: 792, y: 38, r: 6.5 },
-  { x: 812, y: 52, r: 5 },
-  { x: 800, y: 64, r: 4.5 },
-  { x: 822, y: 34, r: 4 },
-  { x: 784, y: 56, r: 4 },
-  { x: 826, y: 64, r: 3.5 },
-];
+// typing cursor: moves along each line while it is typed, then waits at the end
+const cur: { t: number; x: number; y: number }[] = [{ t: 0, x: CODE_X, y: CODE_Y }];
+codeLines.forEach((l) => {
+  if (!l.chars) return;
+  cur.push({ t: l.t0, x: l.x, y: l.y }, { t: l.t1, x: l.x + l.w, y: l.y });
+});
+cur.push({ t: CLEAR1, x: cur[cur.length - 1].x, y: cur[cur.length - 1].y }, { t: BL, x: CODE_X, y: CODE_Y });
+const cursor = {
+  keyTimes: kts(
+    cur.map((c) => c.t),
+    BL,
+  ),
+  values: cur.map((c) => `${f(c.x - CODE_X)} ${f(c.y - CODE_Y)}`).join(';'),
+};
+// training plot
+const G = { x0: 960, x1: 1198, y0: 152, y1: 40 }; // axes: origin (x0, y0), top y1, right x1
+const NPTS = 60;
+const noise = (i: number, s: number) => {
+  let h = 2166136261;
+  for (const v of [i, s]) h = Math.imul(h ^ (v + 0x9e37), 16777619);
+  return ((h >>> 0) % 10000) / 10000 - 0.5;
+};
+const curve = (fn: (u: number) => number, s: number, amp: number) =>
+  'M' +
+  Array.from({ length: NPTS }, (_, i) => {
+    const u = i / (NPTS - 1);
+    const x = G.x0 + 4 + u * (G.x1 - G.x0 - 8);
+    const y = fn(u) + noise(i, s) * amp * (1 - 0.6 * u);
+    return `${f(x)} ${f(y)}`;
+  }).join(' L');
+const lossPath = curve((u) => G.y0 - 10 - 90 * Math.exp(-3.4 * u), 1, 7);
+const accPath = curve((u) => G.y0 - 12 - 82 * (1 - Math.exp(-3.8 * u)), 2, 5);
+const draw = { keyTimes: kts([0, TRAIN0, TRAIN1, CLEAR1, BL], BL), values: '1;1;0;0;1' };
+const tip = { keyTimes: kts([0, TRAIN0, TRAIN1, BL], BL), keyPoints: '0;0;1;1' };
+const clear = { keyTimes: kts([0, CLEAR0, CLEAR1, BL], BL), values: '1;1;0;0' };
+const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, BL], BL), values: '0;0;1;1;0;0' };
 ---
 
 <div class="lab-anim" aria-hidden="true">
   <svg class="lab-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <clipPath id="lab-view"><circle cx="806" cy="50" r="30"></circle></clipPath>
+      {
+        codeLines.map((l, i) => (
+          <clipPath id={`lab-type-${i}`}>
+            <rect x={l.x - 1} y={l.y - 11} width="0" height="15">
+              <animate attributeName="width" {...typing[i]} dur={`${BL}s`} repeatCount="indefinite" />
+            </rect>
+          </clipPath>
+        ))
+      }
     </defs>
 
     <!-- floor -->
-    <line x1="70" y1={FLOOR} x2="1340" y2={FLOOR} class="lab-floor"></line>
+    <line x1="160" y1={FLOOR} x2="1250" y2={FLOOR} class="lab-floor"></line>
 
-    <!-- ============ 3D printer (shifted right, clear of the "Back to main page" button) ============ -->
-    <g transform="translate(200 0)">
+    <!-- ============ 3D printer ============ -->
+    <g transform="translate(100 0)">
     <g class="lab-line">
       <rect x="120" y="34" width="240" height="184" rx="8"></rect>
       <line x1="138" y1="40" x2="138" y2="212"></line>
@@ -267,121 +218,61 @@ const cells = [
 
     </g>
 
-    <!-- ============ person at a microscope ============ -->
-    <g transform="translate(40 0)">
-    <!-- table -->
+    <!-- ============ board: Python code and a training plot ============ -->
     <g class="lab-line">
-      <rect x="670" y="146" width="200" height="6" rx="2"></rect>
-      <line x1="684" y1="152" x2="684" y2={FLOOR - 1}></line>
-      <line x1="856" y1="152" x2="856" y2={FLOOR - 1}></line>
+      <rect x={BD.x} y={BD.y} width={BD.w} height={BD.h} rx="4"></rect>
+      <line x1={BD.x + 10} y1={BD.y + BD.h + 4} x2={BD.x + BD.w - 10} y2={BD.y + BD.h + 4} class="lab-mid"></line>
+      <rect x={BD.x + BD.w - 50} y={BD.y + BD.h + 0.5} width="14" height="3" rx="1.5" class="lab-thin"></rect>
     </g>
-    <!-- microscope -->
-    <g class="lab-line">
-      <rect x="712" y="134" width="56" height="12" rx="4"></rect>
-      <path d="M758 134 L758 100 Q758 74 738 68" class="lab-thick"></path>
-      <line x1="710" y1="106" x2="756" y2="106" class="lab-mid"></line>
-      <line x1="736" y1="72" x2="736" y2="97" class="lab-mid"></line>
-      <line x1="738" y1="68" x2="712" y2="54" class="lab-thick"></line>
-      <line x1="712" y1="54" x2="703" y2="48" class="lab-mid"></line>
-      <rect x="722" y="102.5" width="28" height="2" rx="1" class="lab-thin"></rect>
-    </g>
-    <line x1="736" y1="122" x2="736" y2="108" class="lab-beam">
-      <animate attributeName="opacity" values="0.25;0.7;0.25" dur={`${ML}s`} repeatCount="indefinite" />
-    </line>
-    <circle cx="736" cy="124" r="3" class="lab-glow">
-      <animate attributeName="opacity" values="0.35;0.9;0.35" dur={`${ML}s`} repeatCount="indefinite" />
-    </circle>
-    <!-- focus knob -->
-    <g class="lab-line">
-      <circle cx="758" cy="116" r="6"></circle>
-      <line x1="758" y1="116" x2="758" y2="111">
-        <animateTransform attributeName="transform" type="rotate" values="-40 758 116;40 758 116;-40 758 116" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
-      </line>
-    </g>
-    <!-- the person (silhouette) -->
-    <g class="lab-fig">
-      <line x1="622" y1="172" x2="662" y2="172" class="w4"></line>
-      <line x1="628" y1="174" x2="620" y2={FLOOR - 1} class="w3"></line>
-      <line x1="656" y1="174" x2="664" y2={FLOOR - 1} class="w3"></line>
-      <line x1="644" y1="164" x2="692" y2="170" class="w9"></line>
-      <line x1="692" y1="170" x2="694" y2="221" class="w7"></line>
-      <line x1="694" y1="222" x2="708" y2="222" class="w5"></line>
-      <line x1="644" y1="164" x2="677" y2="88" class="w15"></line>
-      <path d="M672 94 L684 136 L710 144" class="w6"></path>
-      <g>
-        <animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="7s" repeatCount="indefinite" />
-        <line x1="677" y1="86" x2="687" y2="66" class="w6"></line>
-        <circle cx="691" cy="55" r="11"></circle>
-      </g>
-      <g>
-        <animateTransform attributeName="transform" type="translate" values="0 0;0.6 1;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
-        <path d="M678 92 L712 128 L751 118" class="w6"></path>
-      </g>
-    </g>
-    <!-- what they see -->
-    <g class="lab-fill">
-      <circle cx="752" cy="57" r="1.6" opacity="0.5"></circle>
-      <circle cx="763" cy="54" r="2.2" opacity="0.6"></circle>
-    </g>
-    <circle cx="806" cy="50" r="30" class="lab-line lab-view"></circle>
-    <g clip-path="url(#lab-view)">
-      <g>
-        <animate attributeName="opacity" values="0.3;0.95;0.3" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" dur={`${ML}s`} repeatCount="indefinite" />
-        <animateTransform attributeName="transform" type="translate" values="0 0;7 -5;-4 4;0 0" dur="23s" repeatCount="indefinite" />
-        {
-          cells.map((c) => (
-            <>
-              <circle cx={c.x} cy={c.y} r={c.r} class="lab-cell"></circle>
-              <circle cx={c.x + c.r * 0.2} cy={c.y - c.r * 0.15} r={c.r * 0.35} class="lab-fill"></circle>
-            </>
-          ))
-        }
-      </g>
-    </g>
-
-    </g>
-
-    <!-- ============ person writing on a board ============ -->
-    <g class="lab-line">
-      <rect x={BL.x} y={BL.y} width={BL.w} height={BL.h} rx="4"></rect>
-      <line x1={BL.x + 10} y1={BL.y + BL.h + 4} x2={BL.x + BL.w - 10} y2={BL.y + BL.h + 4} class="lab-mid"></line>
-      <rect x="1262" y={BL.y + BL.h + 0.5} width="14" height="3" rx="1.5" class="lab-thin"></rect>
-    </g>
-    <g class="lab-writing">
-      <animate attributeName="opacity" {...wipe} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+    <g>
+      <animate attributeName="opacity" {...clear} dur={`${BL}s`} repeatCount="indefinite" />
+      <!-- code, typed line by line -->
       {
-        strokeAnims.map((s) => (
-          <path d={s.d} pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1">
-            <animate attributeName="stroke-dashoffset" {...s.dash} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
-          </path>
+        codeLines.map((l, i) => (
+          <text x={l.x} y={l.y} class="lab-code" clip-path={`url(#lab-type-${i})`}>
+            {l.segs.map((s) => (
+              <tspan class={s.kw ? 'kw' : undefined}>{s.t}</tspan>
+            ))}
+          </text>
         ))
       }
-    </g>
-    <g class="lab-fig">
-      <g>
-        <animateTransform attributeName="transform" type="translate" values={writer.body} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
-        <line x1={bx0 - 3} y1="150" x2={bx0 - 7} y2={FLOOR - 3} class="w8"></line>
-        <line x1={bx0 + 3} y1="150" x2={bx0 + 6} y2={FLOOR - 3} class="w8"></line>
-        <line x1={bx0} y1="88" x2={bx0 - 1} y2="150" class="w16"></line>
-        <path d={`M${bx0 - 5} 92 L${bx0 - 9} 124 L${bx0 - 5} 150`} class="w6"></path>
-        <line x1={bx0} y1="82" x2={bx0 + 1} y2="66" class="w6"></line>
-        <circle cx={bx0 + 2} cy="56" r="11"></circle>
+      <!-- training plot -->
+      <g class="lab-line lab-thin">
+        <path d={`M${G.x0} ${G.y1} L${G.x0} ${G.y0} L${G.x1} ${G.y0}`}></path>
+        {[0.25, 0.5, 0.75].map((k) => <line x1={G.x0} y1={f(G.y0 - k * (G.y0 - G.y1))} x2={G.x1} y2={f(G.y0 - k * (G.y0 - G.y1))} class="lab-grid"></line>)}
       </g>
-      <path d={arm[0]} class="w6">
-        <animate attributeName="d" values={writer.arm} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
+      <text x={G.x1} y={G.y0 + 12} class="lab-label" text-anchor="end">epoch</text>
+      <text x={G.x1 - 4} y={G.y1 + 2} class="lab-label" text-anchor="end">— loss</text>
+      <text x={G.x1 - 4} y={G.y1 + 13} class="lab-label lab-dim" text-anchor="end">— accuracy</text>
+      <path id="lab-loss" d={lossPath} pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" class="lab-curve">
+        <animate attributeName="stroke-dashoffset" {...draw} dur={`${BL}s`} repeatCount="indefinite" />
       </path>
+      <path id="lab-acc" d={accPath} pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" class="lab-curve lab-dim">
+        <animate attributeName="stroke-dashoffset" {...draw} dur={`${BL}s`} repeatCount="indefinite" />
+      </path>
+      <circle r="2.6" class="lab-glow" opacity="0">
+        <animateMotion dur={`${BL}s`} repeatCount="indefinite" calcMode="linear" {...tip}><mpath href="#lab-loss" /></animateMotion>
+        <animate attributeName="opacity" {...running} dur={`${BL}s`} repeatCount="indefinite" />
+      </circle>
+      <circle r="2.2" class="lab-glow" opacity="0">
+        <animateMotion dur={`${BL}s`} repeatCount="indefinite" calcMode="linear" {...tip}><mpath href="#lab-acc" /></animateMotion>
+        <animate attributeName="opacity" {...running} dur={`${BL}s`} repeatCount="indefinite" />
+      </circle>
+      <!-- typing cursor -->
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={cursor.values} keyTimes={cursor.keyTimes} dur={`${BL}s`} repeatCount="indefinite" />
+        <rect x={CODE_X} y={CODE_Y - 10} width="6" height="12" class="lab-cursor">
+          <animate attributeName="opacity" values="0.9;0.9;0.1;0.1" keyTimes="0;0.5;0.55;1" dur="1.1s" repeatCount="indefinite" />
+        </rect>
+      </g>
     </g>
-    <circle cx={START[0]} cy={START[1]} r="2.6" class="lab-glow" opacity="0">
-      <animate attributeName="cx" values={writer.cx} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
-      <animate attributeName="cy" values={writer.cy} keyTimes={handTimes} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
-      <animate attributeName="opacity" {...penGlow} dur={`${BL_LOOP}s`} repeatCount="indefinite" />
-    </circle>
   </svg>
 </div>
 
 <script>
-  // Fill the band between the site header and the page title. The animation stays in place
-  // while the page scrolls (content moves over it) and fades almost out. Frozen for reduced motion.
+  // Fill the band between the site header and the "Back to main page" button. The animation
+  // stays in place while the page scrolls (content moves over it) and fades only a little.
+  // Frozen for reduced motion.
   function initLabAnimation() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll<HTMLElement>('.lab-anim:not([data-bound])').forEach((el) => {
@@ -392,18 +283,20 @@ const cells = [
         svg.pauseAnimations();
       }
       const header = el.parentElement!;
-      const title = header.querySelector<HTMLElement>('h1');
-      if (!title) return;
+      // the band ends where the next visible element (the back button) starts
+      let below = el.nextElementSibling as HTMLElement | null;
+      while (below && (below.tagName === 'SCRIPT' || below.tagName === 'STYLE')) below = below.nextElementSibling as HTMLElement | null;
+      if (!below) return;
       const fit = () => {
         const top = header.getBoundingClientRect().top + scrollY;
-        const h = title.getBoundingClientRect().top + scrollY - top;
+        const h = below.getBoundingClientRect().top + scrollY - top;
         el.style.top = `${Math.round(top)}px`;
         el.style.height = `${Math.max(0, Math.round(h))}px`;
         el.hidden = h < 60; // too little room (e.g. phones): leave it out
       };
       const onScroll = () => {
         const k = Math.max(0, 1 - scrollY / 220);
-        el.style.opacity = String(0.06 + 0.64 * k);
+        el.style.opacity = String(0.5 + 0.25 * k); // stays clearly visible while scrolling
       };
       fit();
       onScroll();
@@ -425,7 +318,7 @@ const cells = [
     transform: translateX(-50%);
     z-index: -1; /* behind all page content */
     pointer-events: none;
-    opacity: 0.7;
+    opacity: 0.75;
     transition: opacity 0.2s linear;
   }
   .lab-anim[hidden] {
@@ -481,43 +374,37 @@ const cells = [
     fill: var(--accent);
     filter: drop-shadow(0 0 3px var(--accent));
   }
-  .lab-beam {
-    stroke: var(--accent);
-    stroke-width: 4;
-    stroke-linecap: round;
-  }
-  .lab-view {
-    stroke-dasharray: 3 3;
-  }
-  .lab-cell {
-    fill: color-mix(in srgb, var(--accent) 18%, transparent);
-    stroke: var(--accent);
-    stroke-width: 1;
-  }
-  .lab-fig {
+  .lab-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 11px;
+    white-space: pre;
     fill: var(--accent);
-    stroke: var(--accent);
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    opacity: 0.7;
+  }
+  .lab-code .kw {
+    font-weight: 700;
+  }
+  .lab-cursor {
+    fill: var(--accent);
+  }
+  .lab-grid {
+    stroke-dasharray: 2 4;
     opacity: 0.5;
   }
-  .lab-fig path {
-    fill: none;
+  .lab-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 9px;
+    fill: var(--accent);
+    opacity: 0.7;
   }
-  .lab-fig .w3 { stroke-width: 3; }
-  .lab-fig .w4 { stroke-width: 4; }
-  .lab-fig .w5 { stroke-width: 5; }
-  .lab-fig .w6 { stroke-width: 6; }
-  .lab-fig .w7 { stroke-width: 7; }
-  .lab-fig .w8 { stroke-width: 8; }
-  .lab-fig .w9 { stroke-width: 9; }
-  .lab-fig .w15 { stroke-width: 15; }
-  .lab-fig .w16 { stroke-width: 16; }
-  .lab-writing path {
+  .lab-curve {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 1.4;
+    stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .lab-dim {
+    opacity: 0.5;
   }
 </style>

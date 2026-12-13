@@ -1,7 +1,7 @@
 ---
 // Decorative background for the Experience & Talks page: a 3D neural network (layers of neurons
 // on square grids, joined to the next layer) seen by a camera that slowly circles around it.
-// Every second or so a few neurons light up at the same time and send pulses forward along their
+// Every 2-3 seconds a few neurons light up at the same time and send pulses forward along their
 // connections, lighting the neurons they reach.
 // Drawn on a <canvas> with plain 2D drawing and a simple perspective projection (no libraries).
 // It covers the whole window, stays fixed behind all content while the page scrolls, and is faint.
@@ -63,7 +63,7 @@
 
       // ---------- activity ----------
       const pulses: Pulse[] = [];
-      const PULSE_TIME = 0.85; // seconds to travel one connection
+      const PULSE_TIME = 1.8; // seconds to travel one connection
       const fire = (i: number) => {
         const n = neurons[i];
         n.a = 1;
@@ -83,9 +83,9 @@
       const step = (time: number, dt: number) => {
         if (time >= nextBurst) {
           burst();
-          nextBurst = time + 1 + rnd() * 0.8;
+          nextBurst = time + 2.2 + rnd() * 1.4;
         }
-        const decay = Math.exp(-dt / 0.9);
+        const decay = Math.exp(-dt / 1.8);
         neurons.forEach((n) => (n.a *= decay));
         for (let p = pulses.length - 1; p >= 0; p--) {
           const pu = pulses[p];
@@ -116,9 +116,9 @@
       };
       const proj = new Float32Array(neurons.length * 3); // screen x, y, depth
       const draw = (time: number) => {
-        const theta = (time / 80) * Math.PI * 2; // one turn around the network every 80 s
-        const phi = 0.3 + 0.22 * Math.sin((time / 47) * Math.PI * 2); // camera rises and dips
-        const D = 9 + 0.9 * Math.sin((time / 31) * Math.PI * 2); // and moves closer and further
+        const theta = (time / 150) * Math.PI * 2; // one turn around the network every 150 s
+        const phi = 0.3 + 0.22 * Math.sin((time / 90) * Math.PI * 2); // camera rises and dips
+        const D = 9 + 0.9 * Math.sin((time / 60) * Math.PI * 2); // and moves closer and further
         const f = (Math.max(W, H * 1.2) * 0.42 * D) / 4.6;
         const ct = Math.cos(theta);
         const st = Math.sin(theta);

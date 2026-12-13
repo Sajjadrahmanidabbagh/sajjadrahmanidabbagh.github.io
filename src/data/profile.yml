@@ -3,7 +3,7 @@
 - id: me
   name: Sajjad Rahmani Dabbagh
   title: Researcher
-  tagline: Biomedical image analysis & artificial intelligence
+  tagline: Biomedical Image Analysis & Artificial Intelligence
   affiliation: Image Analysis Division & Biomedical Center (BMC), Uppsala University
   # Line under the name on the About page.
   aboutLead: Deep Learning, Image Analysis, Biomedical Engineering, Optimization
@@ -22,10 +22,10 @@
     For more information about my projects and publications, please follow the links below.
     I welcome enquiries and opportunities for collaboration; feel free to contact me by email.
   intro: >-
-    My expertise lies at the intersection of biomedical image analysis and artificial
-    intelligence (AI). I apply deep learning to biological datasets, such as mass spectrometry
-    imaging (MSI) and histopathological whole slide images (WSI), to facilitate clinical
-    translation and pathway analysis.
+    I am an engineer eager to bridging artificial intelligence and biomedical research. I enjoy
+    exploring and applying emerging AI methods to complex biomedical data, helping domain experts
+    uncover meaningful insights, better understand scientific challenges, and develop intelligent
+    solutions that support automation and data-driven discovery.
   summary: >-
     My expertise lies at the intersection of biomedical image analysis and artificial intelligence (AI).
     I have experience applying deep learning algorithms to biological datasets, such as mass spectrometry
