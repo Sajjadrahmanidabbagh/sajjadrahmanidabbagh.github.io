@@ -5,9 +5,9 @@
 //   right: a board on the wall: a short Python training script is typed line by line while a
 //          training plot (loss falling, accuracy rising) is drawn next to it; then the
 //          board is cleared and it starts again
-// Placed in the band between the site header and the "Back to main page" button. It stays in
-// place while the page scrolls and fades only a little. Frozen on a still frame for
-// prefers-reduced-motion.
+// Placed in the band between the site header and the "Back to main page" button. It is part of
+// the page header, so it scrolls up and out of view with the page. The header must be
+// position: relative. Frozen on a still frame for prefers-reduced-motion.
 
 const W = 1400;
 const H = 200;
@@ -271,9 +271,8 @@ const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, 
 </div>
 
 <script>
-  // Fill the band between the site header and the "Back to main page" button. The animation
-  // stays in place while the page scrolls (content moves over it) and fades only a little.
-  // Frozen for reduced motion.
+  // Fill the band between the top of the page header and the "Back to main page" button. The
+  // animation scrolls with the page. Frozen for reduced motion.
   function initLabAnimation() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll<HTMLElement>('.lab-anim:not([data-bound])').forEach((el) => {
@@ -289,21 +288,12 @@ const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, 
       while (below && (below.tagName === 'SCRIPT' || below.tagName === 'STYLE')) below = below.nextElementSibling as HTMLElement | null;
       if (!below) return;
       const fit = () => {
-        const top = header.getBoundingClientRect().top + scrollY;
-        const h = below.getBoundingClientRect().top + scrollY - top;
-        el.style.top = `${Math.round(top)}px`;
+        const h = below.getBoundingClientRect().top - header.getBoundingClientRect().top;
         el.style.height = `${Math.max(0, Math.round(h))}px`;
         el.hidden = h < 60; // too little room (e.g. phones): leave it out
       };
-      const onScroll = () => {
-        const k = Math.max(0, 1 - scrollY / 220);
-        el.style.opacity = String(0.5 + 0.25 * k); // stays clearly visible while scrolling
-      };
       fit();
-      onScroll();
       new ResizeObserver(fit).observe(header);
-      addEventListener('scroll', onScroll, { passive: true });
-      document.addEventListener('astro:before-swap', () => removeEventListener('scroll', onScroll), { once: true });
     });
   }
   document.addEventListener('astro:page-load', initLabAnimation);
@@ -311,8 +301,8 @@ const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, 
 
 <style>
   .lab-anim {
-    position: fixed; /* stays put while the page scrolls */
-    top: 68px;
+    position: absolute; /* at the top of the page header; scrolls with the page */
+    top: 0;
     left: 50%;
     width: min(96vw, 1500px);
     height: 0;
@@ -320,7 +310,6 @@ const running = { keyTimes: kts([0, TRAIN0, TRAIN0 + 0.3, TRAIN1, TRAIN1 + 0.3, 
     z-index: -1; /* behind all page content */
     pointer-events: none;
     opacity: 0.75;
-    transition: opacity 0.2s linear;
   }
   .lab-anim[hidden] {
     display: none;
