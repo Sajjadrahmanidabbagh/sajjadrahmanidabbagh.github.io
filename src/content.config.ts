@@ -14,7 +14,6 @@ const profile = defineCollection({
       title: z.string(),
       tagline: z.string(),
       affiliation: z.string(),
-      aboutLead: z.string().optional(),
       location: z.string(),
       email: z.string().optional(),
       links: z.array(link).default([]),
