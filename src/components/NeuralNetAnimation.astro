@@ -6,7 +6,7 @@
 // predicted class. Each wave lights different neurons and predicts a different class, so it does
 // not look repeated; a new wave starts as soon as the kernel finishes a sweep, so there is
 // always something moving.
-// It stays in place while the page scrolls and fades almost out, so content moves over it.
+// It sits at the top of the home section and scrolls up with the page (no fading).
 // Frozen on a still frame for prefers-reduced-motion.
 
 const W = 1400;
@@ -335,8 +335,8 @@ const bars = byId.out.y.map((y, i) => {
 </div>
 
 <script>
-  // Fill the empty band between the header and the intro. The animation stays in place while the
-  // page scrolls (content moves over it) and fades almost out. Frozen for reduced motion.
+  // Fill the empty band between the header and the intro. The animation scrolls with the page.
+  // Frozen for reduced motion.
   function initNeuralNet() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll<HTMLElement>('.nn-anim:not([data-bound])').forEach((el) => {
@@ -350,21 +350,12 @@ const bars = byId.out.y.map((y, i) => {
       const intro = home.querySelector<HTMLElement>('.intro');
       if (!intro) return;
       const fit = () => {
-        const homeTop = home.getBoundingClientRect().top + scrollY;
-        const h = intro.getBoundingClientRect().top + scrollY - homeTop;
-        el.style.top = `${Math.round(homeTop)}px`;
+        const h = intro.getBoundingClientRect().top - home.getBoundingClientRect().top;
         el.style.height = `${Math.max(0, Math.round(h))}px`;
         el.hidden = h < 60; // too little room (e.g. phones): leave it out
       };
-      const onScroll = () => {
-        const k = Math.max(0, 1 - scrollY / 220);
-        el.style.opacity = String(0.06 + 0.69 * k);
-      };
       fit();
-      onScroll();
       new ResizeObserver(fit).observe(home);
-      addEventListener('scroll', onScroll, { passive: true });
-      document.addEventListener('astro:before-swap', () => removeEventListener('scroll', onScroll), { once: true });
     });
   }
   document.addEventListener('astro:page-load', initNeuralNet);
@@ -372,8 +363,8 @@ const bars = byId.out.y.map((y, i) => {
 
 <style>
   .nn-anim {
-    position: fixed; /* stays put while the page scrolls; content (z-index 1) moves over it */
-    top: 68px;
+    position: absolute; /* at the top of .home (position: relative); scrolls with the page */
+    top: 0;
     left: 50%;
     width: min(96vw, 1500px);
     height: 0;
@@ -381,7 +372,6 @@ const bars = byId.out.y.map((y, i) => {
     pointer-events: none;
     z-index: 0;
     opacity: 0.75;
-    transition: opacity 0.2s linear;
   }
   .nn-anim[hidden] {
     display: none;
