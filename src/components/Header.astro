@@ -6,6 +6,7 @@ interface Props {
 const { name } = Astro.props;
 
 const nav = [
+  { href: '/', label: 'Main Page' },
   { href: '/about/', label: 'About & CV' },
   { href: '/projects/', label: 'Projects & Papers' },
   { href: '/experience/', label: 'Experience & Talks' },
@@ -13,7 +14,8 @@ const nav = [
 ];
 
 const path = Astro.url.pathname;
-const isActive = (href: string) => path === href || path.startsWith(href);
+// The main page link is active only on the main page itself (every path starts with "/").
+const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href));
 ---
 
 <header class="site-header" transition:persist="site-header">
@@ -57,7 +59,7 @@ const isActive = (href: string) => path === href || path.startsWith(href);
     const path = location.pathname;
     header.querySelectorAll<HTMLAnchorElement>('.nav-list a').forEach((a) => {
       const href = a.getAttribute('href') || '';
-      if (path.startsWith(href)) a.setAttribute('aria-current', 'page');
+      if (path === href || (href !== '/' && path.startsWith(href))) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
 

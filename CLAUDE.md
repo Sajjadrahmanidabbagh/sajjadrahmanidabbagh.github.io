@@ -48,7 +48,8 @@ Items are sorted by the `order:` field in their frontmatter.
 
 ### Pages (V2)
 
-- **Home** `/`: big photo, short intro, and three boxes (About & CV, Projects & Papers, Contact). It should fit one screen on desktop.
+- **Header:** the site name and a "Main Page" link both go to `/`; then About & CV, Projects & Papers, Experience & Talks, Contact.
+- **Home** `/`: big photo, short intro, and four boxes in one row (About & CV, Projects & Papers, Experience & Talks, Contact; two per row on medium screens, one on phones). It should fit one screen on desktop.
   A faint neural-network animation (`src/components/NeuralNetAnimation.astro`) fills the band between the header and the intro: CNN kernel on an image → feature map → pooling → dense layers, attention, skip connections → softmax bars (a different class wins each wave). It stays fixed and fades almost out when the page scrolls; hidden when the band is under 60 px (phones).
 - **About & CV** `/about/` (top to bottom):
   - name, then `aboutLead` from profile.yml (no profile links here; they are in the footer and on Contact)

@@ -9,6 +9,7 @@ const me = (await getEntry('profile', 'me'))!.data;
 const boxes = [
   { href: '/about/', title: 'About & CV', text: 'Summary, Education, Skills, Languages and More' },
   { href: '/projects/', title: 'Projects & Papers', text: 'Research Projects and Publications' },
+  { href: '/experience/', title: 'Experience & Talks', text: 'Work Experience, Awards, Talks and Posters' },
   { href: '/contact/', title: 'Contact', text: 'Email and Online Profiles' },
 ];
 ---
@@ -50,7 +51,7 @@ const boxes = [
 </BaseLayout>
 
 <style>
-  /* Home fits in one screen on desktop: intro on top, three boxes below. */
+  /* Home fits in one screen on desktop: intro on top, four boxes below. */
   .home {
     position: relative;
     min-height: calc(100svh - 68px);
@@ -98,7 +99,7 @@ const boxes = [
 
   .boxes {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 1rem;
   }
   .box {
@@ -106,8 +107,8 @@ const boxes = [
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    padding: clamp(1.1rem, 2.4vh, 1.75rem) 1.5rem;
-    padding-right: 3.5rem;
+    padding: clamp(1rem, 2.2vh, 1.5rem) 1.25rem;
+    padding-right: 2.75rem;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--bg-elev);
@@ -126,17 +127,17 @@ const boxes = [
     color: var(--text);
   }
   .box-title {
-    font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+    font-size: clamp(1.02rem, 1.2vw, 1.15rem); /* small enough for one line with four boxes in a row */
     font-weight: 650;
     letter-spacing: -0.01em;
   }
   .box-text {
-    font-size: 0.93rem;
+    font-size: 0.88rem;
     color: var(--muted);
   }
   .arrow {
     position: absolute;
-    right: 1.4rem;
+    right: 1.1rem;
     top: 50%;
     translate: 0 -50%;
     font-size: 1.3rem;
@@ -145,6 +146,13 @@ const boxes = [
   }
   .box:hover .arrow {
     transform: translateX(4px);
+  }
+
+  /* Two boxes per row on medium screens, one per row on narrow screens. */
+  @media (max-width: 1100px) {
+    .boxes {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
   @media (max-width: 860px) {
